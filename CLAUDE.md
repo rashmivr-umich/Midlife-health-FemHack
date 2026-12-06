@@ -3,7 +3,7 @@
 > Working context file for the hackathon. Update it as decisions get made.
 > Claude Code: read this whole file before doing anything. Sections marked **TBD** are not decided yet. Ask before assuming.
 
-**Last updated:** Dec 5, 2026 (pre-event, no team yet)
+**Last updated:** Dec 6, 2026 (Day 1: build plan added from the team's Master doc)
 
 ---
 
@@ -60,7 +60,7 @@
 - **User:** women in their 30s and up who may be entering perimenopause without realizing it
 - **Problem:** perimenopause symptoms are vague, start years early, get dismissed or forgotten (brain fog); symptom-tracking apps are crowded and people stop using them
 - **Idea:** low-effort check-ins that meet her where she is (AI voice call she answers / schedules, text, email, Slack bot) → structured symptom history → flags when it's worth seeing a doctor → doctor-ready summary
-- **Differentiators being explored:** multi-channel capture (not another tracker); sharing with her support circle (partner etc.) so they can help; "health wrap" (Spotify Wrapped style) recap
+- **Differentiators:** multi-channel capture (not another tracker); a support circle that helps without seeing her data ("we don't replace the conversation, we start it"); "health wrap" (Spotify Wrapped style) recap
 - **Avoid:** the word "predict" / anything that sounds like diagnosis. Frame as pattern recognition + "when to get checked" [needs clinician check]
 - **Business model (exploring):** employers as payers (benefit); wellness ecosystem (spas, gyms) as referral partners
 - **Team notes (Dec 6):**
@@ -90,18 +90,46 @@
 - **The one core feature the demo must show:** TBD
 
 ### Detailed build instructions
-> Fill this in once the idea is locked. This is the section Claude Code should build from.
+> Team's full technical plan: "Master doc – Planning & Ideas" (Women's Health AI Companion). We are NOT training/fine-tuning a model. The agent is grounded in clinician-informed data points and follow-up question logic.
 
-- **Platform:** (web app / mobile prototype / Figma prototype / landing page + demo) TBD
-- **Stack / tools:** TBD
-- **Core user flow (step by step):**
-  1. TBD
-  2. TBD
-  3. TBD
-- **Screens / components needed:** TBD
-- **Data:** (mock data, real API, AI model) TBD
-- **AI usage, if any:** TBD. Available: Concentrate AI with $25 of team credit (key: `CONCENTRATE_API_KEY`). The engineer is deciding the stack.
-- **Out of scope (explicitly NOT building):** TBD
+- **Platform:** web app designed at phone width (~390px). Pitch says: "prototype is a web app; product planned as native."
+- **Design system:** Coinbase Design System (CDS), https://cds.coinbase.com/
+- **Rashmi owns:** the front-end. A teammate is building the conversational/voice agent (Grok).
+- **Stack (from Master doc):** front-end is React (CDS components; Recharts for charts). Agent/backend (teammate): Python, FastAPI, LangGraph, RAG over a practitioner-reviewed JSON knowledge base. Front-end tooling (e.g. Vite vs Next.js): **TBD, confirm with the engineer.**
+- **Folder layout (from Master doc):** front-end code lives in `frontend/` (`src/features/` → `chat/`, `dashboard/`, `medications/`, `partner/`; API calls in `src/services/`). Agent code in `backend/`, practitioner data in `knowledge/`. Stay in your own folder to avoid merge conflicts.
+
+**Front-end build phases (in order)**
+1. Her dashboard (mobile): her data points + observations over time, using mock data
+2. Sharing controls + supporter view: she controls what's shared. Supporters get general life-stage education + prompts to ask her how they can help. No symptoms, mood, meds or conversations. Supporters don't install an app: they get a browser link and/or weekly email/text.
+3. Doctor export: printable one-page summary for her appointment (clinical tone). Content to be confirmed with our clinician.
+4. Live call / transcript screen: transcript appears line by line while extracted data points appear as tags beside it. Must work from a real call OR replay a recorded one.
+5. Health wrap: visually striking, tap-through recap (Spotify Wrapped style). Doesn't have to be witty.
+6. Later, no UI: Slack / Telegram check-ins.
+
+**Screen guidance (from Master doc)**
+- **Dashboard:** long-term insights, not just a symptom log. Example tiles: avg. sleep, headache days, logged days, plus a sleep-duration chart. Numbers are computed in code; the AI only explains them in words and never invents stats. Observations never claim a cause, e.g. "Headaches were reported on several days with shorter sleep. There isn't enough information to establish a cause."
+- **Conversation / transcript:** looks like a messaging app, not a medical questionnaire.
+- **Supporter view:** sections like "Today's support tip", "Learn about perimenopause", "Small gestures that matter", with the footer "General guidance, not a disclosure of personal health information." Tips come from general education and preferences she explicitly shares, **never** from her live mood or symptom data (even generic tips could leak it).
+
+**Faked for the demo (plug in real versions later)**
+- Auth/login: app opens signed in as a sample user
+- Medication lookup: hard-coded list of common medications
+- Agent workflow (LangGraph, retrieval): front-end reads mock JSON until the real agent is connected
+- SDK / portable agent: roadmap in the pitch, not built
+
+**Data contract:** DRAFT, waiting on the engineer's spec (incoming as a separate .md file). Mock data must match the agent's real output shape. Unknown values stay null, never invented. Made-up personas only.
+- Draft extraction shape (example from the Master doc; replace with the engineer's spec when it lands):
+  ```json
+  {
+    "symptoms": [{ "name": "headache", "severity": null, "reported": true }],
+    "sleep_hours": 4,
+    "stress": "self-reported high",
+    "medication_changes": null
+  }
+  ```
+- Proposed endpoints (mock these in `frontend/src/services/` so swapping in the real agent is one change): `POST /agent/chat`, `GET /health/history`, `GET /health/insights`, `GET` + `POST /medications`, `POST /support/chat`, `POST /support/invite`. Supporter endpoints never return private health data.
+
+**Out of scope:** model training/fine-tuning, real auth, real pharmacy integration, SDK. (The Master doc lists LoRA fine-tuning and the SDK as later phases; the team decided neither is built this weekend.)
 
 ---
 

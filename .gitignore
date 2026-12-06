@@ -32,8 +32,9 @@ Thumbs.db
 *.log
 tmp/
 
-# Source PDFs we read but don't own (keep local, don't publish)
+# Source PDFs and planning docs: keep local, don't publish (the repo is public)
 reads/
+*.pdf
 
 # Personal Claude Code settings
 .claude/settings.local.json
