@@ -1,0 +1,3 @@
+kind,observed_on,label,details,private,source_ref
+sleep,2026-12-01,Synthetic overnight sleep,"{""hours"":6.5,""quality"":6,""night_sweats"":true}",false,demo-sleep-2026-12-01
+mood,2026-12-01,Synthetic afternoon mood,"{""mood"":5,""stress"":6}",false,demo-mood-2026-12-01

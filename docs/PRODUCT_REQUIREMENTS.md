@@ -25,3 +25,7 @@ HerCircle helps people navigating perimenopause and menopause turn short spoken 
 ## Scope and measures
 
 Track completion of the demo journey, number of confirmed versus discarded drafts, voice fallback rate and latency using synthetic data and metadata-only metrics. Target a successful complete presentation path under five minutes including role changes. Clinical diagnosis, treatment decisions, real patient data, production integrations, benefits eligibility, billing, telephone calls, external notifications and employer individual monitoring are outside this phase plan. Clinic onboarding, retention and locale assumptions are review items in [development status](DEVELOPMENT_STATUS.md).
+
+## Phase 3 patient dashboard
+
+The patient homepage keeps the voice check-in and links to Mind & Mood, Cycle & Hormones, Sleep & Energy, Physical Health, Treatments & Laboratory Results, and Support & Quality of Life. Each module presents its own history, optional manual fields and relevant confirmed voice observations. The overview includes evidence-backed weekly comparisons and a private visit-preparation list. The period calendar shows reported dates and historical intervals. Laboratory results retain original units and ranges, and the treatment timeline uses reported dates. Synthetic CSV/XML imports represent a file-based integration preview. Official questionnaire content, native health integrations and sharing workflows remain separate from Phase 3.

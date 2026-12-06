@@ -7,6 +7,8 @@ import { Card } from "@/components/ui/card";
 import { viewer } from "@/lib/api";
 import { portals, roleSchema, roles } from "@/lib/portals";
 import { signOut } from "../login/actions";
+import { CheckIn } from "../patient/check-in/check-in";
+import { HealthDashboard } from "../patient/health/dashboard-home";
 
 export default async function Portal({ params }: { params: Promise<{ role: string }> }) {
   const parsed = roleSchema.safeParse((await params).role);
@@ -30,8 +32,9 @@ export default async function Portal({ params }: { params: Promise<{ role: strin
           </form>
         </div>
       </header>
-      <div className="mx-auto grid max-w-6xl gap-6 px-5 py-6 sm:px-8 md:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label="Your portals" className="flex flex-wrap content-start gap-2 md:flex-col">
+      <div className={`mx-auto grid max-w-6xl gap-5 px-5 py-6 sm:px-8 ${role === "patient" ? "" : "md:grid-cols-[13rem_minmax(0,1fr)]"}`}>
+        {(role !== "patient" || user.roles.length > 1) && <nav aria-label="Your portals"
+          className={`flex flex-wrap content-start gap-2 ${role === "patient" ? "" : "md:flex-col"}`}>
           {roles.filter((candidate) => user.roles.includes(candidate)).map((candidate) => {
             const item = portals[candidate];
             const PortalIcon = item.icon;
@@ -42,17 +45,26 @@ export default async function Portal({ params }: { params: Promise<{ role: strin
               </Link>
             );
           })}
-        </nav>
+        </nav>}
         <main className="grid content-start gap-5" id="portal-content">
           {allowed ? (
             <>
-              <section className="rounded-[1.75rem] bg-lavender p-6 sm:p-9">
+              <section className={role === "patient" ? "flex flex-wrap items-baseline justify-between gap-2"
+                : "rounded-[1.75rem] bg-lavender p-6 sm:p-9"}>
+                {role === "patient" ? <>
+                  <h1 className="font-display text-3xl sm:text-4xl">{user.profile?.preferred_name.trim().split(/\s+/)[0] || "Your health"}</h1>
+                </> : <>
                 <span className="mb-5 grid size-12 place-items-center rounded-2xl bg-panel text-primary"><Icon size={24} aria-hidden="true" /></span>
                 <p className="mb-2 text-sm font-semibold text-primary">Synthetic demo · Phase 1 placeholder</p>
                 <h1 className="font-display text-4xl sm:text-5xl">{portal.label}</h1>
                 <p className="mt-3 max-w-lg text-muted">{portal.summary}</p>
+                </>}
               </section>
-              <div className="grid gap-3 lg:grid-cols-3">
+              {role === "patient" && <>
+                <div id="voice-check-in"><CheckIn initialConsents={user.consents} embedded /></div>
+                <HealthDashboard canExplain={user.consents.some((item) => item.purpose === "conversational_ai" && item.granted)} />
+              </>}
+              {role !== "patient" && <div className="grid gap-3 lg:grid-cols-3">
                 {portal.sections.map((section) => (
                   <Card key={section}>
                     <CircleDashed size={23} className="mb-4 text-primary" aria-hidden="true" />
@@ -60,7 +72,7 @@ export default async function Portal({ params }: { params: Promise<{ role: strin
                     <p className="mt-2 text-sm text-muted">Available in a later phase</p>
                   </Card>
                 ))}
-              </div>
+              </div>}
             </>
           ) : (
             <Card className="space-y-3">

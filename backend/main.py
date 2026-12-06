@@ -38,6 +38,7 @@ User = Annotated[UserRepository, Depends(user_repository)]
 
 def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTransport | None = None):
     settings = settings or Settings()
+    from backend.voice import mount_voice
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -49,14 +50,24 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
             yield
 
     app = FastAPI(title="HerCircle", version="0.1.0", lifespan=lifespan)
-    app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_methods=["GET", "PUT"],
+    app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_methods=["GET", "PUT", "POST", "DELETE"],
                        allow_headers=["Authorization", "Content-Type"])
 
     @app.middleware("http")
     async def request_context(request, call_next):
         request.state.request_id = uuid4().hex
         try:
-            response = await call_next(request)
+            if request.method == "POST" and request.url.path == "/api/v1/voice/transcriptions":
+                limit = request.app.state.prompts.current().settings.conversation.max_audio_bytes + 16384
+                length = request.headers.get("content-length", "")
+                if not length.isdecimal() or len(length) > 12:
+                    response = failure(request, 411, "length_required", "Provide a bounded audio upload.")
+                elif int(length) > limit:
+                    response = failure(request, 413, "audio_size", "The recording is too large.")
+                else:
+                    response = await call_next(request)
+            else:
+                response = await call_next(request)
         except Exception as exc:
             logger.error("Unexpected request failure (%s), request_id=%s",
                          type(exc).__name__, request.state.request_id)
@@ -119,4 +130,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
         await repo.require_role("patient")
         return await repo.symptoms()
 
+    mount_voice(app, settings, user_repository)
+    from backend.health_dashboard import mount_dashboard
+    mount_dashboard(app, settings, User)
     return app

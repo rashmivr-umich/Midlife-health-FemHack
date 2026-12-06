@@ -4,6 +4,7 @@ import { roleSchema } from "@/lib/portals";
 
 const viewerSchema = z.object({
   roles: z.array(roleSchema),
+  consents: z.array(z.object({ purpose: z.string(), granted: z.boolean() })).default([]),
   profile: z.object({ preferred_name: z.string() }).nullable(),
 });
 

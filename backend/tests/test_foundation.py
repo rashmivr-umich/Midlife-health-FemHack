@@ -46,6 +46,7 @@ def mock_app(role="patient", database_ready=True):
         if path.endswith("/hercircle_profiles"):
             return httpx.Response(200, json=[PROFILE])
         if path.endswith("/hercircle_processing_consents") and request.method == "PATCH":
+            assert request.url.params["select"] == "purpose,granted,policy_version,changed_at"
             return httpx.Response(200, json=[{"purpose": "voice_processing", "granted": False,
                                               "policy_version": "demo-v1", "changed_at": NOW.isoformat()}])
         if path.endswith("/hercircle_confirmed_symptoms"):

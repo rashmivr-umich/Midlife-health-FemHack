@@ -16,7 +16,8 @@ if __name__ == "__main__":
     values = config()
     env = os.environ.copy()
     for key in ("SUPABASE_SECRET_KEY", "SUPABASE_ACCESS_TOKEN", "SUPABASE_DB_PASSWORD",
-                "SUPABASE_DB_URL", "DATABASE_URL", "GROQ_API_KEY", "HERCIRCLE_DEMO_PASSWORD"):
+                "SUPABASE_DB_URL", "DATABASE_URL", "GROQ_API_KEY", "HERCIRCLE_DEMO_PASSWORD",
+                "HERCIRCLE_PLAYGROUND_KEY"):
         env.pop(key, None)
     for key in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
         if not values[key]:

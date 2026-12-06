@@ -16,6 +16,11 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,
     )
 
+    groq_api_key: SecretStr | None = None
+    stt_model: str | None = None
+    llm_model: str | None = None
+    tts_model: str | None = None
+    hercircle_playground_key: SecretStr | None = None
     supabase_url: AnyHttpUrl
     supabase_publishable_key: SecretStr
     hercircle_environment: str = "development"

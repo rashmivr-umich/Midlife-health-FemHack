@@ -69,3 +69,19 @@ Phase 1 includes GET `/health`, GET `/ready`, GET `/me`, GET `/portals/{role}`, 
 | GET `/employers/{id}/overview` | None | 200 `{synthetic:true,period,metrics:[{label,value:number|null,suppressed:bool,unit}]}` |
 
 `TreatmentFields` holds name, nullable start/end dates, usage and perceived effect. Entries add ID and version. `SupportRequest` includes submitted fields, ID, version, timestamps and status from `open|completed|declined|cancelled|acknowledged`. Creating a support assignment requires the recipient's current request scope. Clinician list, history and export each recheck same-clinic membership and consent. Endpoint-level tests cover requests made with stale browser-side role state.
+
+## Phase 3 patient dashboard
+
+All routes require patient authorization and use the patient's scoped Supabase access. They use the existing API error convention. The dashboard reads confirmed voice observations without modifying Phase 2 endpoints.
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| GET `/dashboard` | None | 90-day overview with module counts, verified patterns, up to 12 non-private visit entries, window and truncation flag. Pattern evidence includes observation ID, label, date and source. |
+| GET `/dashboard/modules/{module}` | Optional `days`, 7–730, default 365 | A module's sourced entries, observed cycle intervals, applicable symptom overlay, and truncation flag. |
+| POST `/dashboard/entries` | `{id?:uuid,kind,observed_on,label,details,private?}` | 201 canonical entry. A client-supplied ID is safe to retry when data is unchanged. |
+| PUT `/dashboard/entries/{id}` | `{observed_on,label,details,private,version}` | 200 edited record with increased version. Stale writes return 409. |
+| DELETE `/dashboard/entries/{id}` | Required `version` query | 204 removed record. A stale version returns 409. |
+| POST `/dashboard/import` | `{format:"csv"|"xml",content:string}` | `{inserted,duplicates,conflicts}` after row validation. At most 100 records and 100 KB. |
+| POST `/dashboard/explain` | `{pattern_id}` | `{text:string,source:"groq"|"verified"}`. Requires AI processing consent and a currently verified pattern. The provider receives only a verified qualitative comparison. Rejected wording falls back to that comparison. |
+
+Manual and imported dates are calendar dates. Window boundaries use UTC. Confirmed voice observations are included by confirmation date with a nullable occurrence date and no editable version. Numerical comparisons omit records without verified dates or values. Pattern output includes its date window, number of observed days, computed values, units and contributing observations. Rules represent associations and comparisons, with no causal or clinical guidance.

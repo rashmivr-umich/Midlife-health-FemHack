@@ -1,6 +1,6 @@
 # HerCircle
 
-HerCircle is a synthetic development demo for a voice-first perimenopause and menopause platform. Phase 1 provides sign-in, four role-gated placeholder portals, a FastAPI foundation, Supabase policies and editable system prompts. Voice, clinical reports and advanced dashboards are planned for later phases.
+HerCircle is a synthetic development demo for a voice-first perimenopause and menopause platform. Phase 3 adds six patient tracking modules, a historical dashboard, and evidence-backed insights alongside the existing voice check-in. Formal assessments and report sharing are planned for later phases.
 
 ## First-time setup
 
@@ -74,3 +74,65 @@ See [development status](docs/DEVELOPMENT_STATUS.md) for execution results. Exis
 - Update the version marker and body in one file under [backend/prompts](backend/prompts) and run the prompt manager tests. The runtime reloads approved Markdown as an atomic bundle in development. Phase 1 makes no model calls.
 
 Complete manual verification before starting Phase 2.
+
+## Phase 2 voice companion
+
+1. On an uninitialized project, apply [the voice check-in migration](supabase/migrations/202612060002_voice_checkins.sql) once in the same Supabase SQL Editor after the Phase 1 migration. It adds the private check-in workflow and confirmed observations without replacing the Phase 1 schema.
+2. Start FastAPI and Next.js using the commands above. Use the validated `GROQ_API_KEY` and optional `STT_MODEL`, `LLM_MODEL`, and `TTS_MODEL` overrides in the existing environment. Model and turn defaults are in [ai_settings.yaml](backend/config/ai_settings.yaml).
+3. Sign in as the demo patient. The check-in orb is on [patient home](http://localhost:3000/patient), with the [dedicated check-in](http://localhost:3000/patient/check-in) also available. Enable AI text processing and optionally audio. Confirmed-history context is a separate choice.
+4. Tap the orb once with hands-free enabled. It listens after each AI reply and transcribes the completed phrase when you pause. If the browser blocks playback, use **Replay AI reply** or **Use device voice** when available. Turn off **Hands-free voice turns** before starting if you prefer to review and send each transcript manually.
+5. Say **“I’m done”** or choose **Finish and review**. Correct, add or remove observations, then explicitly say **“confirm and save”** or select **Confirm and save**. A discarded check-in saves no confirmed observations. Unconfirmed check-ins expire after 24 hours and the patient's next successful start purges their expired rows. The app does not store raw audio.
+
+For the local [prompt playground](http://localhost:3000/developer/playground), run Next.js in development mode and start FastAPI with a private `HERCIRCLE_PLAYGROUND_KEY`. This workspace stores the key in the ignored `.env.phase2-local` file. In a new terminal at the project root:
+
+```sh
+set -a
+source .env.phase2-local
+set +a
+.venv/bin/python -m uvicorn backend.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Unlock the playground with that key. Select a prompt, make a temporary edit, enter fictional text, and run it. It shows structured output, the effective prompt hash, model, latency and usage. Save permanent prompt changes directly under `backend/prompts/` and increment the version marker. Set `HERCIRCLE_ENVIRONMENT=production` when running a non-development backend. The frontend playground routes are disabled in a Next.js production build.
+
+### Phase 2 verification commands
+
+```sh
+export PATH="$PWD/.tools/node/bin:$PATH"
+.venv/bin/python -m pytest -q -o asyncio_default_fixture_loop_scope=function backend/tests
+node supabase/tests/voice_checkins.mjs
+npm --prefix frontend run lint
+npm --prefix frontend run build -- --webpack
+npm --prefix frontend run typecheck
+HERCIRCLE_PLAYWRIGHT_CHANNEL=chrome npm --prefix frontend run test:e2e
+```
+
+The browser regression uses mocked services and microphone capture. The SQL test uses simulated identities. The optional live commands consume Groq quota and use fictional inputs. Run the hosted browser check while the local development servers are up. It supplies the existing fictional `.preflight/autumn.wav` in place of a live microphone and leaves one synthetic confirmed record for verification.
+
+```sh
+.venv/bin/python scripts/test_phase2_groq.py
+node --env-file=.env --env-file-if-exists=.env.local --env-file=.env.phase1-demo \
+  --env-file-if-exists=.env.phase2-local scripts/test_phase2_hosted.mjs
+```
+
+Manually verify microphone permission, cancellation, physical-device capture, audible playback, speech fallback and transcript correction in your preferred browser. The prototype is available for fictional evaluation only. It does not monitor emergencies, diagnose or prescribe.
+
+## Phase 3 patient dashboard
+
+Open [patient home](http://localhost:3000/patient) to see all six health modules, the existing voice check-in, weekly insights and doctor-visit preparation. Module pages support manual entry, editing and removal, sourced observations and trend tables. Cycle & Hormones includes historical period dates and intervals. Treatments & Laboratory Results includes recorded treatment dates and their overlay on dated symptom ratings.
+
+For a fresh environment, apply [the Phase 3 migration](supabase/migrations/202612060003_patient_health.sql) after the previous migrations. Synthetic CSV and XML examples can be downloaded from the import panel. Preserve reference IDs when retrying a file. Voice observations remain attached to their original confirmed check-in. Correctable manual and imported entries preserve source information. Private records stay out of insights and visit preparation.
+
+Weekly insights use deterministic comparisons with source dates and sample sizes. Optional AI wording is available when AI processing consent is already enabled. Clinical assessments are design-only pending licensing and clinical administration review. Native health and wearable integrations are deferred.
+
+```sh
+.venv/bin/python -m pytest -q -o asyncio_default_fixture_loop_scope=function backend/tests
+.tools/node/bin/node supabase/tests/patient_health.mjs
+
+# Optional hosted test. Run with the API at localhost:8000 and the synthetic demo accounts already seeded.
+set -a
+source .env.phase1-demo
+set +a
+.venv/bin/python scripts/test_phase3_hosted.py
+```
+
+Set `HERCIRCLE_TEST_INSIGHT_LLM=1` to include one live AI explanation in the hosted test. Test rows are synthetic and removed at the end of the run.

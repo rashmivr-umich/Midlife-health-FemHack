@@ -1,0 +1,9 @@
+<records>
+  <record>
+    <kind>lab</kind>
+    <observed_on>2026-12-01</observed_on>
+    <label>Synthetic estradiol example</label>
+    <details>{"category":"hormonal","value":30,"unit":"pg/mL","reference_text":"Fictional example. No clinical reference range.","lab_source":"Synthetic demo"}</details>
+    <source_ref>demo-lab-2026-12-01</source_ref>
+  </record>
+</records>

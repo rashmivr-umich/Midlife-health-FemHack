@@ -38,7 +38,10 @@ createServer(async (req, res) => {
   if (url.pathname === "/auth/v1/user" && accounts.includes(role)) return send(200, account(role));
   if (url.pathname === "/auth/v1/logout" && accounts.includes(role)) return send(200, {});
   if (url.pathname === "/api/v1/me" && accounts.includes(role)) return send(200, {
-    roles: [role], profile: { preferred_name: "Synthetic demo" },
+    roles: [role], profile: { preferred_name: role === "patient" ? "Maya Demo" : "Synthetic demo" },
   });
+  if (url.pathname === "/api/v1/dashboard" && role === "patient") {
+    return send(200, { counts: {}, patterns: [], visit_entries: [], truncated: false });
+  }
   return send(401, { code: "bad_jwt", message: "No valid test session" });
 }).listen(port, "127.0.0.1");

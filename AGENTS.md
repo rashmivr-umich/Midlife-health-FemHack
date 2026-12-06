@@ -1,6 +1,6 @@
 # HerCircle workspace instructions
 
-Phase 1 foundation is authorized. Review [development status](docs/DEVELOPMENT_STATUS.md) and wait for the owner's manual verification before starting Phase 2. Scope each change to the approved phase and its acceptance criteria.
+Phase 3 is authorized. Review [development status](docs/DEVELOPMENT_STATUS.md) and stop after Phase 3 until the owner authorizes further work. Scope each change to the approved phase and its acceptance criteria.
 
 ## Working baseline
 

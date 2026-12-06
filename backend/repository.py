@@ -71,9 +71,14 @@ class UserRepository:
             raise invalid_session()
         if response.status_code == 403:
             raise APIError(403, "forbidden", "This account cannot access that resource.")
+        if response.status_code in {404, 409, 410, 422}:
+            code = response.json().get("code")
+            if code in {"PT404", "PT409", "PT410", "PT422"}:
+                raise APIError(response.status_code, "checkin_conflict",
+                               "This check-in changed, expired, or could not be saved.")
         if not response.is_success:
             raise APIError(503, "database_unavailable", "The app database is temporarily unavailable.")
-        return response.json()
+        return response.json() if response.content else None
 
     async def roles(self):
         rows = await self.rows("hercircle_roles", params={"select": "role", "user_id": f"eq.{self.actor}", "order": "role"})
@@ -83,11 +88,15 @@ class UserRepository:
         if role not in await self.roles():
             raise APIError(403, "forbidden", "This account cannot open that portal.")
 
-    async def me(self):
+    async def profile(self):
         profiles = await self.rows("hercircle_profiles", params={"id": f"eq.{self.actor}"})
+        return Profile.model_validate(profiles[0]) if profiles else None
+
+    async def me(self):
+        profile = await self.profile()
         workspaces = await self.rows("hercircle_workspace_memberships",
                                      params={"select": "workspace_id,workspace_kind,role", "active": "eq.true"})
-        return Me(profile=profiles[0] if profiles else None, roles=await self.roles(),
+        return Me(profile=profile, roles=await self.roles(),
                   workspaces=workspaces, consents=await self.consents())
 
     async def update_profile(self, payload):
@@ -104,7 +113,8 @@ class UserRepository:
 
     async def update_consent(self, purpose, payload):
         # The conflict target is the caller's own patient ID and consent purpose.
-        params = {"patient_id": f"eq.{self.actor}", "purpose": f"eq.{purpose}"}
+        params = {"patient_id": f"eq.{self.actor}", "purpose": f"eq.{purpose}",
+                  "select": "purpose,granted,policy_version,changed_at"}
         values = payload.model_dump()
         rows = await self.rows("hercircle_processing_consents", method="PATCH", params=params, json=values,
                                headers={"Prefer": "return=representation"})
@@ -121,3 +131,16 @@ class UserRepository:
                                params={"patient_id": f"eq.{self.actor}", "order": "occurred_on.desc.nullslast,id",
                                        "limit": 25})
         return [Symptom.model_validate(row) for row in rows]
+
+    async def confirmed_context(self, limit):
+        if not limit:
+            return []
+        rows = await self.rows("hercircle_confirmed_checkins", params={
+            "select": "observations,confirmed_at", "patient_id": f"eq.{self.actor}",
+            "order": "confirmed_at.desc,id", "limit": limit,
+        })
+        fields = {"category", "label", "presence", "timing"}
+        return [{"confirmed_at": row["confirmed_at"], "observations": [
+            {key: value for key, value in observation.items() if key in fields}
+            for observation in row["observations"][:8] if isinstance(observation, dict)
+        ]} for row in rows]

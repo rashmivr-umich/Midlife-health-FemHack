@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const [role, heading] of [
-  ["patient", "Your health"], ["family", "Your support circle"],
+  ["patient", "Maya"], ["family", "Your support circle"],
   ["clinician", "Your clinic workspace"], ["employer", "Your organization workspace"],
 ]) {
   test(`${role} signs in, sees only the assigned portal and signs out`, async ({ page }) => {
@@ -12,7 +12,12 @@ for (const [role, heading] of [
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/${role}$`));
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
-    await expect(page.getByText("Synthetic demo · Phase 1 placeholder")).toBeVisible();
+    if (role === "patient") {
+      await expect(page.getByRole("navigation", { name: "Your portals" })).toHaveCount(0);
+      await expect(page.getByText("Synthetic demo", { exact: true })).toHaveCount(0);
+    } else {
+      await expect(page.getByText("Synthetic demo · Phase 1 placeholder", { exact: true })).toBeVisible();
+    }
     await page.reload();
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);

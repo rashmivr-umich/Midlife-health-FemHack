@@ -10,7 +10,9 @@ import logging
 from pydantic import BaseModel, ConfigDict, Field
 import yaml
 
-PROMPT_NAMES = ("conversation", "extraction", "safety", "partner_support", "clinical_summary")
+PROMPT_NAMES = ("conversation", "extraction", "safety", "partner_support", "clinical_summary",
+                "base_system", "voice_companion", "daily_checkin", "onboarding",
+                "symptom_extraction", "conversation_summary", "safety_guidelines", "health_insights")
 SCHEMA_VERSION = 1
 logger = logging.getLogger(__name__)
 
@@ -92,3 +94,16 @@ class PromptManager:
             except (OSError, ValueError, yaml.YAMLError):
                 logger.warning("Prompt reload failed. Keeping the previous valid bundle.")
             return self.bundle
+
+
+def render_template(text: str, variables: Mapping[str, str]) -> str:
+    """Replace named placeholders once. Supplied values are never rendered again."""
+    import re
+
+    def substitute(match):
+        name = match.group(1)
+        if name not in variables:
+            raise ValueError(f"Missing prompt variable: {name}")
+        return variables[name]
+
+    return re.sub(r"\{\{([a-z_][a-z_0-9]*)\}\}", substitute, text)
