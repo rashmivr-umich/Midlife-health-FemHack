@@ -1,5 +1,6 @@
 // ============================================================================
-// INSIGHT RULES: when Home suggests "worth mentioning to your doctor"
+// INSIGHT RULES: when Sol suggests "worth mentioning to your doctor".
+// Used for the Home insight AND for which topics Sol pre-selects in her doctor notes.
 // [needs clinician check] These thresholds are placeholders chosen by the
 // team, not clinical guidance. Ask our clinician to confirm or change them.
 // ============================================================================

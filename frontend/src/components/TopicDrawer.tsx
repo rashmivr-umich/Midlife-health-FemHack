@@ -1,6 +1,6 @@
 // Topic detail: bottom sheet inside the phone frame. The full chart with plain-word labels,
 // then each check-in where it came up with her exact words, and the doctor-notes toggle.
-import { HStack, VStack } from '@coinbase/cds-web/layout';
+import { VStack } from '@coinbase/cds-web/layout';
 import { Tray } from '@coinbase/cds-web/overlays/tray/Tray';
 import { Text } from '@coinbase/cds-web/typography/Text';
 import { useReducedMotion } from 'framer-motion';
@@ -15,7 +15,19 @@ const channelWords: Record<CheckIn['channel'], string> = { voice: 'Voice call', 
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
-export function TopicDrawer({ code, checkIns, onClose }: { code: TrendCode; checkIns: CheckIn[]; onClose: () => void }) {
+export function TopicDrawer({
+  code,
+  checkIns,
+  by,
+  onToggle,
+  onClose,
+}: {
+  code: TrendCode;
+  checkIns: CheckIn[];
+  by: 'sol' | 'you' | null;
+  onToggle: () => void;
+  onClose: () => void;
+}) {
   const reduce = useReducedMotion();
   const list = moments(checkIns, code);
   const weeks = checkIns.map((c) => shortDate(c.date));
@@ -49,7 +61,7 @@ export function TopicDrawer({ code, checkIns, onClose }: { code: TrendCode; chec
           <WeekAxis weeks={weeks} />
         </VStack>
 
-        <HStack><NotesToggle code={code} /></HStack>
+        <NotesToggle code={code} by={by} onToggle={onToggle} />
 
         <VStack gap={2}>
           <Text as="h3" font="headline">

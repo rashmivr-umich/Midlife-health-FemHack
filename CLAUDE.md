@@ -268,9 +268,9 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 6 | Companion and app are named "Sol"; it speaks in first person ("Something I noticed", "Hi Maya, it's Sol") and is clearly an AI, never posing as a person | Warm companion voice without pretending to be human |
 | Dec 6 | Insight button reads "Prep my notes" | Shorter, fits on one line |
 | Dec 6 | Trends: one slim line per topic (not several lines per chart), ratings in words, faint orange marks for period weeks; built with CDS charts | Overlapping lines hid each other; calmer than a dashboard |
-| Dec 6 | Trends is actionable: she adds topics to her doctor notes, which feed the Phase 3 summary | Turns trends into a next step instead of a busy dashboard |
+| Dec 6 | Doctor notes: Sol pre-selects topics using the rules in `insightRules.ts` (3+ of last 4 check-ins, or latest rating "a lot"+); she can add or remove any topic; each is labeled "Sol suggested" or "You added"; "Prep my notes" includes everything selected and feeds the Phase 3 summary | Less work for her, still her call; same rules as the Home insight [needs clinician check] |
 | Dec 6 | Trends shows axis labels only in a topic's detail; no period lines on charts; the period card uses one circle per week | Less noise on the main screen |
-| Dec 6 | Doctor-notes topics saved in the browser (`localStorage`, key `sol.doctorNotes.v1`) until there's a backend | Demo-safe; Phase 3 reads it with `getDoctorNoteTopics()` |
+| Dec 6 | Only her changes to Sol's picks are saved in the browser (`localStorage`, key `sol.doctorNotes.v2`) until there's a backend | Demo-safe; suggestions stay current; Phase 3 reads the list via `useDoctorNotes()` / `doctorNotes()` |
 | Dec 6 | Trends "top 3" = highest average rating over the last 4 weeks, ignoring weeks a topic wasn't discussed | Reflects what bothers her most right now |
 
 ## 12. Open questions
@@ -288,14 +288,15 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now:** Waiting for Rashmi's OK on the revised Trends (branch `front-end-ui`, not pushed).
-**Next:** 1) Check-in detail screen 2) Check-ins list 3) Push `front-end-ui` and merge to main once it all works
+**Now:** Check-in detail screen (branch `front-end-ui`). Home + Trends are merged to `main`.
+**Next:** 1) Check-in detail screen 2) Check-ins list 3) Merge `front-end-ui` to main again once those work
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
 - **Dec 6, ~5:30pm:** Home visual pass: DM Sans + Newsreader, dark-to-burnt-orange check-in card, geometric rising sun, waveform in Start, accent dot on insight label, "Remind me tomorrow", tab bar no longer covers content. Shared look lives in `frontend/src/brand/` (tokens, RisingSun, Waveform, Label, Serif).
 - **Dec 6, ~6:30pm:** Copy now in Sol's first-person voice ("Something I noticed", "Hi Maya, it's Sol"); button "Prep my notes". Trends screen built: top 3 (last 4 weeks), four groups with 10-week lines, period strip on the same week axis, tap any topic for the dates and her exact words.
 - **Dec 6, ~7:30pm:** Trends revised to be actionable: top 3 as cards (one-line summary calculated in code, small trend line, "Add to my doctor notes"), everything else as compact rows with sparklines, topic drawer kept inside the phone frame (chart with labels, her exact words, toggle), period circles with "44 days between your last two periods", and "Prep my notes · N" at the bottom. Chosen topics are saved on the device for Phase 3 (`frontend/src/lib/doctorNotes.ts`).
+- **Dec 6, ~8pm:** Doctor notes: Sol pre-selects topics (same rules as the Home insight), she can add or remove any; labels "Sol suggested" / "You added"; toggle reads "Add to notes" / "Added to notes". `front-end-ui` pushed and merged into `main` (Home + Trends).
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
 
 ---

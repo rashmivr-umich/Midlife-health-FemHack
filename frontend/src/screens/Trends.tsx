@@ -14,8 +14,8 @@ import { NotesToggle } from '../components/NotesToggle';
 import { PeriodsCard } from '../components/PeriodsCard';
 import { TopicDrawer } from '../components/TopicDrawer';
 import { Sparkline } from '../components/WeekChart';
-import type { HealthHistory } from '../data/types';
-import { useDoctorNotes } from '../lib/doctorNotes';
+import type { CheckIn, HealthHistory } from '../data/types';
+import { byPhrase, byWords, useDoctorNotes } from '../lib/useDoctorNotes';
 import {
   latestWords,
   series,
@@ -28,12 +28,13 @@ import {
 } from '../lib/trends';
 import { getHealthHistory } from '../services/health';
 
+const NO_CHECK_INS: CheckIn[] = [];
 const allCodes: TrendCode[] = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'D1'];
 
 export function Trends({ onPrepNotes }: { onPrepNotes: () => void }) {
   const [data, setData] = useState<HealthHistory | null>(null);
   const [open, setOpen] = useState<TrendCode | null>(null);
-  const notes = useDoctorNotes();
+  const { notes, byOf, toggle } = useDoctorNotes(data?.check_ins ?? NO_CHECK_INS);
 
   useEffect(() => {
     getHealthHistory().then(setData);
@@ -88,7 +89,7 @@ export function Trends({ onPrepNotes }: { onPrepNotes: () => void }) {
                   <Sparkline data={series(checkIns, t.code)} height={48} />
                 </VStack>
               </Pressable>
-              <HStack><NotesToggle code={t.code} /></HStack>
+              <NotesToggle code={t.code} by={byOf(t.code)} onToggle={() => toggle(t.code)} />
             </VStack>
           </FadeIn>
         ))}
@@ -102,20 +103,20 @@ export function Trends({ onPrepNotes }: { onPrepNotes: () => void }) {
           </Text>
           {rest.map((code, i) => {
             const words = latestWords(checkIns, code);
-            const added = notes.includes(code);
+            const by = byOf(code);
             return (
               <Pressable
                 key={code}
                 onClick={() => setOpen(code)}
                 background="bg"
-                aria-label={`${trendLabel[code]}. ${words ? `Latest: ${words}.` : 'Not mentioned yet.'}${added ? ' In your doctor notes.' : ''} See details.`}
+                aria-label={`${trendLabel[code]}. ${words ? `Latest: ${words}.` : 'Not mentioned yet.'}${by ? ` In your doctor notes, ${byPhrase[by]}.` : ''} See details.`}
               >
                 <HStack gap={1.5} alignItems="center" paddingY={1.5} width="100%" borderedTop={i > 0}>
                   <VStack gap={0} flexGrow={1} alignItems="flex-start">
                     <Text font="headline">{trendLabel[code]}</Text>
                     <Text font="label2" color="fgMuted">
                       {words ? `Latest: ${words}` : 'Not mentioned yet'}
-                      {added ? ' · In your notes' : ''}
+                      {by ? ` · ${byWords[by]}` : ''}
                     </Text>
                   </VStack>
                   <Sparkline data={series(checkIns, code)} width={64} height={24} />
@@ -135,7 +136,15 @@ export function Trends({ onPrepNotes }: { onPrepNotes: () => void }) {
         {notes.length ? `Prep my notes · ${notes.length}` : 'Prep my notes'}
       </Button>
 
-      {open && <TopicDrawer code={open} checkIns={checkIns} onClose={() => setOpen(null)} />}
+      {open && (
+        <TopicDrawer
+          code={open}
+          checkIns={checkIns}
+          by={byOf(open)}
+          onToggle={() => toggle(open)}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </VStack>
   );
 }

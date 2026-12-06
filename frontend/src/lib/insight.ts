@@ -57,3 +57,17 @@ export function pickInsight(checkIns: CheckIn[]): Insight {
 
   return { kind: 'calm', text: insightCopy.nothingNotable };
 }
+
+/**
+ * Topics Sol pre-selects for her doctor notes, using the same rules (config/insightRules.ts):
+ * came up in 3+ of her last 4 check-ins, or her latest rating is "a lot" or "extremely".
+ */
+export function suggestedForDoctor(checkIns: CheckIn[]): TopicCode[] {
+  const { windowSize, minMentionsInWindow, minBotherInLatest, topics } = insightRules;
+  const recent = [...checkIns].sort((a, b) => a.date.localeCompare(b.date)).slice(-windowSize);
+  return topics.filter((code) => {
+    const mentions = recent.filter((c) => c.topics[code].present === true).length;
+    const latest = [...recent].reverse().find((c) => c.topics[code].bother !== null)?.topics[code].bother ?? null;
+    return mentions >= minMentionsInWindow || (latest !== null && latest >= minBotherInLatest);
+  });
+}

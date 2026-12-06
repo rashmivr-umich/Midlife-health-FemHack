@@ -4,8 +4,7 @@ import { TAB_BAR_SPACE, TabBar, type Tab } from './components/TabBar';
 import { Home } from './screens/Home';
 import { Placeholder } from './screens/Placeholder';
 import { Trends } from './screens/Trends';
-import { useDoctorNotes } from './lib/doctorNotes';
-import { trendLabel } from './lib/trends';
+import { PrepNotes } from './screens/PrepNotes';
 
 type Screen = Tab | 'start' | 'prep';
 const screens: Screen[] = ['home', 'trends', 'checkins', 'start', 'prep'];
@@ -17,7 +16,6 @@ function readHash(): Screen {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>(readHash);
-  const notes = useDoctorNotes();
 
   useEffect(() => {
     const onHash = () => {
@@ -47,17 +45,7 @@ export default function App() {
             onBack={back}
           />
         )}
-        {screen === 'prep' && (
-          <Placeholder
-            title="Notes for your appointment"
-            body={
-              notes.length
-                ? `A one-page summary to bring to your doctor. Coming soon. You've added: ${notes.map((c) => trendLabel[c]).join(', ')}.`
-                : 'A one-page summary to bring to your doctor. Coming soon.'
-            }
-            onBack={back}
-          />
-        )}
+        {screen === 'prep' && <PrepNotes onBack={back} />}
       </div>
       {isTab && <TabBar active={screen} onChange={go} />}
     </div>
