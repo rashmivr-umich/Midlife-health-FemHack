@@ -1,0 +1,276 @@
+# FemHack Dallas — Project Brief
+
+> Working context file for the hackathon. Update it as decisions get made.
+> Claude Code: read this whole file before doing anything. Sections marked **TBD** are not decided yet. Ask before assuming.
+
+**Last updated:** Dec 5, 2026 (pre-event, no team yet)
+
+---
+
+## 1. Event at a glance
+
+| | |
+|---|---|
+| **Event** | FemHack Dallas (organized by Fierce Foundry) |
+| **Format** | Cross-functional teams take an idea from concept → working prototype → pitch in ~24 build hours |
+| **Location** | Pegasus Park, 3000 Pegasus Park Dr, Dallas TX 75247 |
+| **Day 1 (Build)** | Dec 6, 9am–9pm |
+| **Day 2 (Build + Pitch)** | Dec 7, build in the morning, pitch 6:00–7:30pm |
+| **Prize** | $3k cash to the top team |
+| **Presentation tool** | Canva preferred |
+
+**Organizer contacts**
+- Natalie Boykoff (primary): natalie@thefiercefoundry.com
+- Melissa Wallace: melissa@thefiercefoundry.com
+
+> ⚠️ The event doc's meal schedule says "FRI/SAT/SUN", but Dec 6–7 fall on Sun/Mon. Confirm the dates on the day.
+
+---
+
+## 2. Me
+
+- **Name:** Rashmi
+- **Role on team:** Product / UX Designer (UX/UI, user flows, prototyping, product experience; can help with the pitch)
+- **Joined:** Late (Dec 4). Team placement is pending with organizers.
+- **Availability:** Unavailable **Mon Dec 7, 9–10am** (meeting). Tell the team on Day 1 and finish any design work that blocks others before close on Day 1.
+
+---
+
+## 3. Team — **TBD**
+
+**Team name:** TBD
+**Team number:** TBD
+
+| Name | Role | Email | Strengths / notes |
+|---|---|---|---|
+| | Engineer | | Builds the product: prototype, AI integration, technical feasibility |
+| | Designer (Rashmi) | | UX/UI, user flow, product experience |
+| | Clinician / Scientist | | Validates the problem and solution (credibility) |
+| | Marketer | | Positioning, messaging, user acquisition |
+| | Business Lead | | Business model, monetization, **pitch lead** |
+
+**Who presents the pitch:** TBD (the event suggests the Business Lead)
+**How we communicate:** Slack channel TBD
+
+---
+
+## 4. Project — **TBD**
+
+### Working concept (exploring — not locked)
+- **User:** women in their 30s and up who may be entering perimenopause without realizing it
+- **Problem:** perimenopause symptoms are vague, start years early, get dismissed or forgotten (brain fog); symptom-tracking apps are crowded and people stop using them
+- **Idea:** low-effort check-ins that meet her where she is (AI voice call she answers / schedules, text, email, Slack bot) → structured symptom history → flags when it's worth seeing a doctor → doctor-ready summary
+- **Differentiators being explored:** multi-channel capture (not another tracker); sharing with her support circle (partner etc.) so they can help; "health wrap" (Spotify Wrapped style) recap
+- **Avoid:** the word "predict" / anything that sounds like diagnosis. Frame as pattern recognition + "when to get checked" [needs clinician check]
+- **Business model (exploring):** employers as payers (benefit); wellness ecosystem (spas, gyms) as referral partners
+- **Team notes (Dec 6):**
+  - Data points: mood, sleep, energy, vaginal health, cycles, diet?, "anything new to report?"
+  - Optional medication list (pharmacy link to pull data?); supplement list
+  - Retention: what does she get back each time? Can she snooze to tomorrow when busy?
+  - Health wrap to counter brain fog; witty/funny tone for her, clinical tone for the doctor summary
+  - Technical split still being decided (1 engineer + 1 helper on build)
+
+### Focus area (pick one)
+- [ ] Women's health innovation (fertility, menopause, maternal health, mental health)
+- [ ] Caregiving & aging (dementia, support systems, accessibility)
+- [ ] Health equity & access
+- [ ] AI in healthcare
+- [ ] Open category: ___
+
+### Problem definition
+- **Who is the user?** TBD
+- **What is the pain point?** TBD
+- **Why does this matter now?** TBD
+- **Why does this matter specifically for women?** TBD *(judges look for this)*
+- **Clinician validation:** what did our clinician/scientist confirm? TBD
+
+### Solution
+- **What are we building?** (one sentence) TBD
+- **What makes it different?** TBD
+- **The one core feature the demo must show:** TBD
+
+### Detailed build instructions
+> Fill this in once the idea is locked. This is the section Claude Code should build from.
+
+- **Platform:** (web app / mobile prototype / Figma prototype / landing page + demo) TBD
+- **Stack / tools:** TBD
+- **Core user flow (step by step):**
+  1. TBD
+  2. TBD
+  3. TBD
+- **Screens / components needed:** TBD
+- **Data:** (mock data, real API, AI model) TBD
+- **AI usage, if any:** TBD
+- **Out of scope (explicitly NOT building):** TBD
+
+---
+
+## 5. What we must deliver
+
+By pitch time, the team needs all of these:
+
+1. **Problem definition:** user, pain point, why now
+2. **Solution:** what it is, what makes it different
+3. **Prototype / MVP:** prototype, wireframe, or working demo that clearly shows the core value
+   - *Teams with a **working prototype** have a higher chance of winning.*
+4. **Go-to-market thinking:** target audience, competition, revenue model
+5. **Pitch:** 3–5 min presentation that covers all of the above
+   - 10 min total slot, with ~5 min saved for judge Q&A
+   - Keep any live demo short. Use it as a conversation starter.
+
+**Asset submission:** drop pitch assets in the team hub by **4pm on Day 2**.
+**Presenters must be onsite at Pegasus Park by 4pm on Day 2.**
+
+---
+
+## 6. Judging criteria
+
+The judges are a panel of operators, investors, and partners. Official categories:
+
+| # | Category | What it likely means for us | Where it shows up |
+|---|---|---|---|
+| 1 | **Problem Clarity** | A real, specific, validated problem for a clear user | Pitch opening, clinician validation |
+| 2 | **Solution Innovation** | A clear differentiator vs. what exists | Solution slide, competition |
+| 3 | **MVP Execution** | A working, focused prototype that shows the core value | Demo |
+| 4 | **Market Potential** | Target audience size, competition, revenue model | Market + business model slides |
+| 5 | **Pitch Quality** | Clear, concise, compelling, on time | Whole presentation + Q&A |
+
+> No weights or point scale were published. Treat all five as equal unless organizers say otherwise.
+
+### Required pitch structure
+1. Problem
+2. Solution
+3. Product demo
+4. Market opportunity
+5. Business model
+
+### Organizers' "how to win" guidance
+- Start with a **real problem**, not just a cool idea
+- Keep the MVP **focused**: one core feature beats many weak ones
+- Use the **clinician/scientist** to validate early
+- Make the pitch **simple and sharp**
+- Show **why this matters specifically for women**
+
+### Our self-check scorecard (internal, not official)
+Score each 1–5 before submitting. Anything below 4 gets attention first.
+
+| Category | Score | What would raise it |
+|---|---|---|
+| Problem Clarity | | |
+| Solution Innovation | | |
+| MVP Execution | | |
+| Market Potential | | |
+| Pitch Quality | | |
+
+---
+
+## 7. MVP scope (derived from the criteria)
+
+The MVP exists to win on **MVP Execution** while supporting the other four categories.
+
+- **Must have:** the one core flow that demonstrates the value, end to end, without breaking
+- **Should have:** realistic content/data so the demo feels real; visual polish on the screens shown in the pitch
+- **Nice to have:** anything else. Only after the must-haves are done and the pitch is drafted.
+- **Rule:** if a feature won't appear in the 3–5 min pitch, don't build it.
+
+---
+
+## 8. Timeline & build phases
+
+### Day 1: Dec 6
+| Time | Event schedule | Our phase |
+|---|---|---|
+| 9:00am | Kickoff, welcome & overview | — |
+| 10:00am | Snacks + team breakouts | **Phase 1: Problem & concept.** Validate the problem with the clinician, pick the user, define the core feature |
+| 12:00pm | Regroup: biz lead presents team plan; alternates can join teams | Present plan |
+| 12:00–1:30pm | Lunch | Lock scope, sketch the core flow |
+| 1:30–2:00pm | Silent disco session | — |
+| 2:00–6:00pm | Build | **Phase 2: Design + build.** User flow → wireframes → UI; engineer builds core feature in parallel |
+| 6:00pm | Dinner | — |
+| 6:00–9:00pm | Build | **Phase 2 continued.** Core flow working end to end by close |
+| 9:00pm | Close | Update this file: status + open questions |
+
+### Day 2: Dec 7
+| Time | Event schedule | Our phase |
+|---|---|---|
+| 8:00–9:00am | Arrival | Hand off: share design files + what's left so the team isn't blocked |
+| 9:00–10:00am | Build | ⚠️ **Rashmi unavailable (meeting).** Team continues on engineering / pitch content |
+| 10:00am–12:30pm | Build: refine UX + messaging, start pitch | **Phase 3: Polish + pitch draft.** Fix the demo path, polish shown screens, draft the deck in Canva |
+| 12:30–1:30pm | Lunch | — |
+| 1:30–4:00pm | Finalize presentation; share materials with host | **Phase 4: Finalize.** Deck done, demo rehearsed, assets submitted by 4pm |
+| 4:00pm | **Presenters must be onsite** | — |
+| 4:00–5:30pm | Break & setup | Pitch practice, time it (3–5 min) |
+| 5:30pm | Doors open | — |
+| 6:00–7:30pm | Pitch + networking | **Pitch** |
+| 7:30–8:00pm | Awards & wrap-up | — |
+
+---
+
+## 9. Research & context
+
+- Required reading: McKinsey Health Institute, *Blueprint to Close the Women's Health Gap* (Jan 2025)
+  https://www.mckinsey.com/mhi/our-insights/blueprint-to-close-the-womens-health-gap-how-to-improve-lives-and-economies-for-all
+- **Full summary: `mckinsey-reference.md`.** Use it in place of the PDF.
+- Headline stats (verify with clinician before using on slides):
+  - Women spend 25% more of their lives in poor health than men; closing the gap = $1T/yr global GDP by 2040
+  - Report framework: Count women → Study women → Care for women → Include all women → Invest in women
+  - Data: many countries lack patient registries; no single source tracks medication use or global mortality
+  - Research: only ~10% of heart disease/migraine trials report results by sex; 6 women-specific conditions = 14% of the gap but <1% of research funding
+- Key stats to cite in our pitch: TBD (pick once the idea is set)
+- Competitors / existing products: TBD
+- User insights / interviews: TBD
+
+---
+
+## 10. Recommended tools (from organizers)
+
+- **Design / prototype:** Figma
+- **Landing pages:** Webflow, Framer
+- **No-code apps:** Glide, Bubble
+- **AI:** ChatGPT, Claude, Replit (quick builds), Runway (visuals, demos)
+- **Pitch deck:** Canva (preferred)
+
+---
+
+## 11. Decision log
+
+| Time | Decision | Why |
+|---|---|---|
+| | | |
+
+## 12. Open questions
+
+- [x] Slack invite (received from Melissa Dec 5)
+- [ ] Team placement: waiting on Team 5's reply (backup: Team 3, whose designer is out Sunday)
+
+## 13. Status
+
+- **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
+
+---
+
+## 14. Instructions for Claude Code
+
+### First task: repo setup (do this before any feature work)
+1. **Create `.gitignore`** in the repo root. It must cover:
+   - Secrets: `.env`, `.env.*` (but keep `.env.example` tracked)
+   - Node: `node_modules/`, `.next/`, `dist/`, `build/`, `.vercel/`, npm/yarn logs
+   - Python: `__pycache__/`, `*.pyc`, `.venv/`, `venv/`
+   - OS/editor files: `.DS_Store`, `Thumbs.db`, `.vscode/`, `.idea/`
+   - `*.log`, `tmp/`
+   If a `.gitignore` already exists, merge these in. Don't delete existing entries.
+2. **Create `.env.example`** listing every API key the project needs (names only, empty values), with a one-line comment for each.
+3. **Update `README.md`**: project name, one-sentence pitch, team, how to run locally, and where secrets go.
+4. Before any commit, check that no API keys or `.env` files are staged.
+5. Tell Rashmi what was created and wait for her OK before committing.
+
+### General instructions
+
+- Rashmi is the **designer** on the team. Default to helping with UX flows, UI, front-end prototypes, demo content, and pitch materials unless she says otherwise.
+- **Build from Section 4 (Detailed build instructions).** If it's still TBD, ask before writing code.
+- Check every proposed feature against **Section 7 (MVP scope)**. Push back if it's not needed for the demo.
+- Prefer fast, demo-safe choices: mock data over fragile integrations, a single polished flow over many partial ones.
+- Keep time in mind (Section 8). Flag when a task risks missing the next phase.
+- Rashmi is out Mon 9–10am. On Day 1 evening, help her prioritize design work that unblocks the team and prepare a short handoff note.
+- After meaningful progress, suggest updates to **Sections 11–13** (decisions, open questions, status).
+- Health content: don't invent clinical claims or stats. Mark anything unverified as **[needs clinician check]**.
