@@ -1,0 +1,19 @@
+# Development plan
+
+Work is gated by demonstrated acceptance. Phase 0 is design only. Implementation uses additive migrations in the existing development Supabase project, exclusively for synthetic demo data. Each phase updates development status, records tests run, and preserves the preflight baseline.
+
+| Phase | Scope and dependencies | Acceptance gate |
+| --- | --- | --- |
+| 0 · Architecture and product design | Inspect the existing scaffold, document journeys, data and permission boundaries, contracts, risks and tests. | Eight requested documents are present and internally consistent. Owner approved the Phase 1 architecture decisions. |
+| 1 · Foundation and onboarding | Use the existing project with pre-confirmed demo email/password accounts and four database-backed roles. Add role workspaces, auth, profile, schema migration and policy tests. Establish palette, accessible components, and reproducible pytest/Vitest/Playwright setup. | Seeded users can sign in and navigate permitted workspaces. A cross-role and cross-tenant request is rejected by API and RLS. Consent and timezone round trip. Frontend builds and typechecks. 320 px and keyboard flows pass. |
+| 2 · Voice and confirmed records | Add YAML, PromptManager, provider adapter, audio controls, review, drafts and transactional confirmation. Requires approved staging and safety rules. | One hosted synthetic turn completes Autumn synthesis and transcription. Text and browser fallback are usable. Editing and selective confirmation save only selected records. Discard, expiry, replay and contradictory evidence tests pass. Audit and filesystem checks find no retained raw audio. |
+| 3 · Longitudinal dashboard and treatments | Build history, corrections, withdrawal, patient-entered treatment history, and deterministic descriptive insights. | Date/precision and unknown-severity behavior match fixtures. Retried writes do not duplicate. Keyboard users can access chart data in a table. Withdrawn items are excluded from standard reads. |
+| 4 · Circle and support | Add scoped invites and the support request lifecycle with static practical ideas and private feedback. Use in-app invitations with recipient-bound acceptance. | Invite can be accepted once by the intended account. Assignment/feedback behavior passes both positive and negative role tests. Revocation removes access in the next API and direct data read. |
+| 5 · Clinics and exports | Add scoped roster, authorized detail, and PDF export. Requires approved clinic enrollment and PDF scope. | Two seeded clinics show tenant isolation. Every export section requires current consent, including fresh checks prior to delivery. Verify PDF text, layout and absence of unauthorized sections. |
+| 6 · Employer demo and polish | Add synthetic cohort tiles, suppression, demo mode UX and presentation script. Run accessibility and reliability gates. | Suppressed values cannot be obtained through alternate filters, API payloads or direct data access. Demo completes under five minutes on the reference device. Hosted and synthetic fallback paths pass documented rehearsals. |
+
+## Delivery procedure
+
+- For each approved increment, implement contract and authorization tests with the change. Apply migrations to the existing synthetic development project or an isolated local test engine, verify them from empty and previously migrated baselines, and document forward recovery. Do not reuse the preflight table as app storage.
+- Keep CI offline for provider calls. Use reversible test fixtures and existing local runtimes. Run hosted preflight separately on request and report actual live and mocked coverage separately.
+- Before the presentation, rehearse consent, a corrected transcript, a partial confirmation, a shared support request, a scoped clinical PDF and an independent employer view. Label recorded or deterministic stand-ins. Collect only metadata-based latency and completeness.

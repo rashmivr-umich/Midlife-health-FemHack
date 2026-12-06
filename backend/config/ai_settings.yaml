@@ -1,0 +1,16 @@
+version: 1
+stt_model: whisper-large-v3-turbo
+llm_model: openai/gpt-oss-120b
+tts_model: canopylabs/orpheus-v1-english
+voice: autumn
+conversation:
+  max_audio_seconds: 30
+  max_audio_bytes: 5242880
+  max_input_tokens: 4000
+  recent_turns: 6
+  recent_confirmed_records: 5
+  max_tts_characters: 200
+  provider_timeout_seconds: 25
+  stt_requests_per_minute: 6
+  turns_per_minute: 6
+  tts_requests_per_minute: 3
