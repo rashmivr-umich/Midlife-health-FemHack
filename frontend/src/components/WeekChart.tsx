@@ -1,6 +1,6 @@
-// A calm 10-week line chart on the hidden 0–4 scale, labeled in plain words.
-// Lines come from the CDS chart package; the y labels, gridlines, period marks and
-// week labels are drawn around it on the same week positions so everything lines up.
+// Line charts on the hidden 0–4 scale. WeekChart (topic detail only) has plain-word labels;
+// Sparkline is the bare line for cards and rows: no axes, gridlines or labels.
+// Lines come from the CDS chart package.
 import { LineChart } from '@coinbase/cds-web-visualization/chart';
 import { useReducedMotion } from 'framer-motion';
 import { colors } from '../brand/tokens';
@@ -22,20 +22,15 @@ const fullTicks = [
 
 export function WeekChart({
   lines,
-  weeks,
-  periodWeeks = [],
   height = 132,
   title,
 }: {
   lines: ChartLine[];
-  weeks: string[]; // short date labels, one per week
-  periodWeeks?: number[]; // indexes of weeks where a period started
   height?: number;
   title: string; // for screen readers
 }) {
   const yTicks = fullTicks;
   const reduce = useReducedMotion();
-  const n = weeks.length;
   const yTop = (v: number) => `calc(${INSET}px + ${(4 - v) / 4} * (100% - ${2 * INSET}px))`;
 
   return (
@@ -71,22 +66,6 @@ export function WeekChart({
               right: INSET,
               top: yTop(t.v),
               borderTop: `1px ${t.v === 0 ? 'solid' : 'dashed'} rgba(17,17,17,${t.v === 0 ? 0.18 : 0.1})`,
-            }}
-          />
-        ))}
-        {/* Period weeks: a faint orange mark so changes line up with her cycle */}
-        {periodWeeks.map((i) => (
-          <span
-            key={i}
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              top: INSET,
-              bottom: INSET,
-              left: weekX(i, n),
-              width: 0,
-              borderLeft: `2px solid ${colors.accent}`,
-              opacity: 0.25,
             }}
           />
         ))}
@@ -142,6 +121,37 @@ export function WeekAxis({ weeks }: { weeks: string[] }) {
           ) : null,
         )}
       </div>
+    </div>
+  );
+}
+
+/** Bare trend line: no axes, gridlines or labels. Hidden from screen readers (the text says it). */
+export function Sparkline({
+  data,
+  width = '100%',
+  height = 40,
+  color = colors.accent,
+}: {
+  data: (number | null)[];
+  width?: number | string;
+  height?: number;
+  color?: string;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <div aria-hidden="true" style={{ width, height, flexShrink: 0 }}>
+      <LineChart
+        height={height}
+        inset={4}
+        animate={!reduce}
+        showXAxis={false}
+        showYAxis={false}
+        yAxis={{ domain: { min: 0, max: 4 } }}
+        curve="monotone"
+        connectNulls
+        strokeWidth={2}
+        series={[{ id: 'line', data, color }]}
+      />
     </div>
   );
 }

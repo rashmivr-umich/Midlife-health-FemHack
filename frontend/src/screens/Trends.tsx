@@ -1,36 +1,39 @@
-// Trends: how things have changed over her last 10 check-ins. Calm, not a dashboard.
-// Ratings are shown in words ("a lot"), never numbers. Tap any topic to see what she said.
+// Trends: what's bothered her most, everything else at a glance, and her periods.
+// Actionable: she adds topics to her doctor notes, which feed the Phase 3 summary.
+// Ratings are shown in words ("a lot"), never numbers. Tap any topic for its detail.
 import { useEffect, useState } from 'react';
+import { Button } from '@coinbase/cds-web/buttons/Button';
 import { Icon } from '@coinbase/cds-web/icons/Icon';
 import { HStack, VStack } from '@coinbase/cds-web/layout';
-import { InvertedThemeProvider } from '@coinbase/cds-web/system/ThemeProvider';
 import { Pressable } from '@coinbase/cds-web/system/Pressable';
 import { Text } from '@coinbase/cds-web/typography/Text';
 import { Label } from '../brand/Label';
 import { Serif } from '../brand/Serif';
-import { colors, gradients } from '../brand/tokens';
 import { FadeIn } from '../components/FadeIn';
-import { MomentsTray } from '../components/MomentsTray';
-import { INSET, WeekAxis, WeekChart, weekX, Y_LABEL_WIDTH } from '../components/WeekChart';
+import { NotesToggle } from '../components/NotesToggle';
+import { PeriodsCard } from '../components/PeriodsCard';
+import { TopicDrawer } from '../components/TopicDrawer';
+import { Sparkline } from '../components/WeekChart';
 import type { HealthHistory } from '../data/types';
-import { capitalize } from '../lib/labels';
+import { useDoctorNotes } from '../lib/doctorNotes';
 import {
   latestWords,
-  periodWeeks,
   series,
   shortDate,
   sortByDate,
+  summaryLine,
   topThree,
-  trendGroups,
   trendLabel,
   type TrendCode,
 } from '../lib/trends';
 import { getHealthHistory } from '../services/health';
 
+const allCodes: TrendCode[] = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'D1'];
 
-export function Trends() {
+export function Trends({ onPrepNotes }: { onPrepNotes: () => void }) {
   const [data, setData] = useState<HealthHistory | null>(null);
   const [open, setOpen] = useState<TrendCode | null>(null);
+  const notes = useDoctorNotes();
 
   useEffect(() => {
     getHealthHistory().then(setData);
@@ -38,168 +41,101 @@ export function Trends() {
   if (!data) return null;
 
   const checkIns = sortByDate(data.check_ins);
-  const weeks = checkIns.map((c) => shortDate(c.date));
-  const periods = periodWeeks(checkIns);
-  const periodIdx = periods.flatMap((p, i) => (p.started ? [i] : []));
+  const first = shortDate(checkIns[0].date);
+  const last = shortDate(checkIns[checkIns.length - 1].date);
   const top = topThree(checkIns);
+  const rest = allCodes.filter((c) => !top.some((t) => t.code === c));
 
   return (
     <VStack as="main" gap={3} paddingX={2} paddingTop={6} paddingBottom={4}>
       <FadeIn>
         <VStack gap={0.5}>
           <Text font="label2" color="fgMuted">
-            Your last {checkIns.length} check-ins · {weeks[0]} – {weeks[weeks.length - 1]}
+            Your last {checkIns.length} check-ins · {first} – {last}
           </Text>
           <Text as="h1" font="display3">Trends</Text>
-          <Text font="body" color="fgMuted">Tap anything to see what you said.</Text>
         </VStack>
       </FadeIn>
 
-      {/* Top 3 */}
-      <FadeIn delay={0.06}>
-        <InvertedThemeProvider>
-          <VStack
-            as="section"
-            aria-label="Your top 3"
-            borderRadius={600}
-            padding={3}
-            gap={2}
-            style={{ background: gradients.cardDark }}
-          >
-            <VStack gap={0.5}>
-              <Label dot>Last 4 weeks</Label>
-              <Serif as="h2" font="title1">What's bothered you most</Serif>
-            </VStack>
-            <VStack gap={0}>
-              {top.map((t, i) => (
-                <Pressable
-                  key={t.code}
-                  onClick={() => setOpen(t.code)}
-                  borderRadius={400}
-                  background="transparent"
-                  aria-label={`${trendLabel[t.code]}: bothering you ${t.words}. See what you said.`}
-                >
-                  <HStack gap={2} alignItems="center" paddingY={1.5} width="100%" borderedTop={i > 0}>
+      {/* Your top 3: bigger cards, each one actionable */}
+      <VStack as="section" aria-labelledby="top3-title" gap={1.5}>
+        <FadeIn delay={0.04}>
+          <VStack gap={0.5} paddingX={1}>
+            <Label dot>Last 4 weeks</Label>
+            <Serif as="h2" font="title1">
+              <span id="top3-title">What's bothered you most</span>
+            </Serif>
+          </VStack>
+        </FadeIn>
+        {top.map((t, i) => (
+          <FadeIn key={t.code} delay={0.08 + i * 0.05}>
+            <VStack background="bg" borderRadius={600} padding={3} gap={2}>
+              <Pressable
+                onClick={() => setOpen(t.code)}
+                borderRadius={400}
+                background="bg"
+                aria-label={`${trendLabel[t.code]}. ${summaryLine(checkIns, t.code)} See details.`}
+              >
+                <VStack gap={1.5} width="100%" alignItems="stretch">
+                  <HStack gap={1.5} alignItems="flex-start">
                     <Serif font="title1" color="fgPrimary">{String(i + 1)}</Serif>
-                    <VStack gap={0} flexGrow={1} alignItems="flex-start">
-                      <Text font="headline">{trendLabel[t.code]}</Text>
-                      <Text font="label2" color="fgMuted">Bothering you {t.words}</Text>
+                    <VStack gap={0.5} flexGrow={1} alignItems="flex-start">
+                      <Text font="title3">{trendLabel[t.code]}</Text>
+                      <Text font="body" color="fgMuted">{summaryLine(checkIns, t.code)}</Text>
                     </VStack>
                     <Icon name="caretRight" size="s" color="fgMuted" />
                   </HStack>
-                </Pressable>
-              ))}
+                  <Sparkline data={series(checkIns, t.code)} height={48} />
+                </VStack>
+              </Pressable>
+              <HStack><NotesToggle code={t.code} /></HStack>
             </VStack>
-          </VStack>
-        </InvertedThemeProvider>
-      </FadeIn>
+          </FadeIn>
+        ))}
+      </VStack>
 
-      {/* Four groups: one slim line per topic, so lines never hide each other */}
-      {trendGroups.map((g, gi) => (
-        <FadeIn key={g.id} delay={0.1 + gi * 0.05}>
-          <VStack as="section" aria-label={g.title} background="bg" borderRadius={600} padding={3} gap={2}>
-            <Text as="h2" font="title3">{g.title}</Text>
-            <VStack gap={2}>
-              {g.codes.map((code) => {
-                const words = latestWords(checkIns, code);
-                return (
-                  <VStack key={code} gap={0.5}>
-                    <Pressable
-                      onClick={() => setOpen(code)}
-                      borderRadius={300}
-                      background="bg"
-                      aria-label={`${trendLabel[code]}. ${words ? `Latest: ${words}.` : ''} See what you said.`}
-                    >
-                      <HStack gap={1} alignItems="center" width="100%">
-                        <VStack gap={0} flexGrow={1} alignItems="flex-start">
-                          <Text font="headline">{trendLabel[code]}</Text>
-                          <Text font="label2" color="fgMuted">
-                            {words ? `Latest: ${words}` : 'Not mentioned yet'}
-                          </Text>
-                        </VStack>
-                        <Icon name="caretRight" size="s" color="fgMuted" />
-                      </HStack>
-                    </Pressable>
-                    <WeekChart
-                      title={`${trendLabel[code]}: how much it bothered you, week by week`}
-                      lines={[{ id: code, label: trendLabel[code], data: series(checkIns, code), color: colors.accentDeep }]}
-                      weeks={weeks}
-                      periodWeeks={periodIdx}
-                      height={88}
-                    />
+      {/* Everything else: compact rows */}
+      <FadeIn delay={0.24}>
+        <VStack as="section" aria-labelledby="rest-title" background="bg" borderRadius={600} paddingX={3} paddingY={2}>
+          <Text as="h2" font="title3" paddingY={1}>
+            <span id="rest-title">Everything else</span>
+          </Text>
+          {rest.map((code, i) => {
+            const words = latestWords(checkIns, code);
+            const added = notes.includes(code);
+            return (
+              <Pressable
+                key={code}
+                onClick={() => setOpen(code)}
+                background="bg"
+                aria-label={`${trendLabel[code]}. ${words ? `Latest: ${words}.` : 'Not mentioned yet.'}${added ? ' In your doctor notes.' : ''} See details.`}
+              >
+                <HStack gap={1.5} alignItems="center" paddingY={1.5} width="100%" borderedTop={i > 0}>
+                  <VStack gap={0} flexGrow={1} alignItems="flex-start">
+                    <Text font="headline">{trendLabel[code]}</Text>
+                    <Text font="label2" color="fgMuted">
+                      {words ? `Latest: ${words}` : 'Not mentioned yet'}
+                      {added ? ' · In your notes' : ''}
+                    </Text>
                   </VStack>
-                );
-              })}
-            </VStack>
-            <WeekAxis weeks={weeks} />
-          </VStack>
-        </FadeIn>
-      ))}
-
-      {/* Period strip on the same week axis */}
-      <FadeIn delay={0.3}>
-        <VStack as="section" aria-label="Periods" background="bg" borderRadius={600} padding={3} gap={2}>
-          <VStack gap={0.5}>
-            <Text as="h2" font="title3">Periods</Text>
-            <Text font="label2" color="fgMuted">The faint orange lines on each chart mark these weeks.</Text>
-          </VStack>
-          <div style={{ display: 'grid', gridTemplateColumns: `${Y_LABEL_WIDTH}px 1fr` }} aria-hidden="true">
-            <div />
-            <div style={{ position: 'relative', height: 28 }}>
-              <span style={{ position: 'absolute', left: INSET, right: INSET, top: 14, borderTop: '1px solid rgba(17,17,17,0.12)' }} />
-              {periods.map((p, i) => (
-                <span
-                  key={p.date}
-                  style={{
-                    position: 'absolute',
-                    top: 14,
-                    left: weekX(i, periods.length),
-                    transform: 'translate(-50%, -50%)',
-                    width: p.started ? 16 : 6,
-                    height: p.started ? 16 : 6,
-                    borderRadius: 16,
-                    background: p.started ? colors.accent : p.started === null ? colors.paper : 'rgba(17,17,17,0.25)',
-                    border: p.started === null ? '1.5px solid rgba(17,17,17,0.3)' : 'none',
-                  }}
-                />
-              ))}
-            </div>
-            <div />
-            <div style={{ position: 'relative', height: 18 }}>
-              {periods.map((p, i) =>
-                p.started ? (
-                  <span
-                    key={p.date}
-                    style={{
-                      position: 'absolute',
-                      left: weekX(i, periods.length),
-                      transform: i === 0 ? 'none' : 'translateX(-50%)',
-                      fontSize: 12,
-                      color: colors.muted,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {weeks[i]}
-                  </span>
-                ) : null,
-              )}
-            </div>
-          </div>
-          <VStack gap={0.5}>
-            {periods
-              .filter((p) => p.started)
-              .map((p) => (
-                <Text key={p.date} font="body">
-                  Started {p.startDate ? shortDate(p.startDate) : `before ${shortDate(p.date)}`}
-                  {p.flow ? ` · ${capitalize(p.flow)} flow` : ''}
-                </Text>
-              ))}
-            <Text font="label2" color="fgMuted">Big dot: a period started. Small dot: no new period. Hollow: it didn't come up.</Text>
-          </VStack>
+                  <Sparkline data={series(checkIns, code)} width={64} height={24} />
+                  <Icon name="caretRight" size="s" color="fgMuted" />
+                </HStack>
+              </Pressable>
+            );
+          })}
         </VStack>
       </FadeIn>
 
-      {open && <MomentsTray code={open} checkIns={checkIns} onClose={() => setOpen(null)} />}
+      <FadeIn delay={0.3}>
+        <PeriodsCard checkIns={checkIns} />
+      </FadeIn>
+
+      <Button variant="primary" block endIcon="arrowRight" onClick={onPrepNotes}>
+        {notes.length ? `Prep my notes · ${notes.length}` : 'Prep my notes'}
+      </Button>
+
+      {open && <TopicDrawer code={open} checkIns={checkIns} onClose={() => setOpen(null)} />}
     </VStack>
   );
 }
