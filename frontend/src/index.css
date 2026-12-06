@@ -1,0 +1,28 @@
+/* Phone-width frame: full width on phones, a centered 390px column on bigger screens. */
+html,
+body {
+  background: rgb(232, 230, 226);
+}
+
+#root {
+  max-width: 390px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: rgb(244, 243, 241);
+  position: relative;
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible {
+  outline: 2px solid rgb(17, 17, 17);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

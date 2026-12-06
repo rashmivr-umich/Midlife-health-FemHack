@@ -1,0 +1,59 @@
+// Simple screen switching with the URL hash, so the browser back button works.
+import { useEffect, useState } from 'react';
+import { TabBar, type Tab } from './components/TabBar';
+import { Home } from './screens/Home';
+import { Placeholder } from './screens/Placeholder';
+
+type Screen = Tab | 'start' | 'prep';
+const screens: Screen[] = ['home', 'trends', 'checkins', 'start', 'prep'];
+
+function readHash(): Screen {
+  const s = window.location.hash.replace('#/', '') as Screen;
+  return screens.includes(s) ? s : 'home';
+}
+
+export default function App() {
+  const [screen, setScreen] = useState<Screen>(readHash);
+
+  useEffect(() => {
+    const onHash = () => {
+      setScreen(readHash());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const go = (s: Screen) => (window.location.hash = `#/${s}`);
+  const back = () => window.history.back();
+  const isTab = screen === 'home' || screen === 'trends' || screen === 'checkins';
+
+  return (
+    <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 1 }}>
+        {screen === 'home' && <Home onStart={() => go('start')} onPrepNotes={() => go('prep')} />}
+        {screen === 'trends' && (
+          <Placeholder title="Trends" body="How things have changed over time. Coming next." />
+        )}
+        {screen === 'checkins' && (
+          <Placeholder title="Check-ins" body="Everything you've shared, in your own words. Coming next." />
+        )}
+        {screen === 'start' && (
+          <Placeholder
+            title="Check-in"
+            body="This is where you'll talk or type about your week. Coming soon."
+            onBack={back}
+          />
+        )}
+        {screen === 'prep' && (
+          <Placeholder
+            title="Notes for your appointment"
+            body="A one-page summary to bring to your doctor. Coming soon."
+            onBack={back}
+          />
+        )}
+      </div>
+      {isTab && <TabBar active={screen} onChange={go} />}
+    </div>
+  );
+}

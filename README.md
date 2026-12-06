@@ -16,7 +16,7 @@ A low-effort check-in that helps women in their 30s+ recognize perimenopause ear
 
 ## Run locally
 
-The tech stack isn't chosen yet. Setup steps go here once it is.
+Front-end: React + TypeScript + Vite with the Coinbase Design System, using mock data. The agent backend's setup will be added by the engineer.
 
 1. Clone the repo:
    ```bash
@@ -28,7 +28,13 @@ The tech stack isn't chosen yet. Setup steps go here once it is.
    git config core.hooksPath .githooks
    ```
 3. Set up your keys (see below).
-4. Install and start: TBD
+4. Start the front-end:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   More in [frontend/README.md](frontend/README.md).
 
 ## Where secrets go
 
