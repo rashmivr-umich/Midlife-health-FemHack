@@ -117,16 +117,8 @@
 - Agent workflow (LangGraph, retrieval): front-end reads mock JSON until the real agent is connected
 - SDK / portable agent: roadmap in the pitch, not built
 
-**Data contract:** DRAFT, waiting on the engineer's spec (incoming as a separate .md file). Mock data must match the agent's real output shape. Unknown values stay null, never invented. Made-up personas only.
-- Draft extraction shape (example from the Master doc; replace with the engineer's spec when it lands):
-  ```json
-  {
-    "symptoms": [{ "name": "headache", "severity": null, "reported": true }],
-    "sleep_hours": 4,
-    "stress": "self-reported high",
-    "medication_changes": null
-  }
-  ```
+**Data contract:** Data shape follows the clinician's topic codes (F1–F7, D1). See the mock JSON file once agreed with the engineer (`frontend/src/data/maya.json`). Natural language is primary; the 0–4 bother rating is inferred and hidden, with tapping as a fallback. Unknown values stay null, never invented. Made-up personas only.
+- Supporter / invite API from the engineer: `docs/partner-api.md` (needed in Phase 2).
 - Proposed endpoints (mock these in `frontend/src/services/` so swapping in the real agent is one change): `POST /agent/chat`, `GET /health/history`, `GET /health/insights`, `GET` + `POST /medications`, `POST /support/chat`, `POST /support/invite`. Supporter endpoints never return private health data.
 
 **Out of scope:** model training/fine-tuning, real auth, real pharmacy integration, SDK. (The Master doc lists LoRA fine-tuning and the SDK as later phases; the team decided neither is built this weekend.)
