@@ -2,6 +2,8 @@
 html,
 body {
   background: rgb(232, 230, 226);
+  font-family: 'DM Sans Variable', system-ui, -apple-system, sans-serif;
+  color: rgb(17, 17, 17);
 }
 
 #root {

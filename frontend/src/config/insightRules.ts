@@ -26,6 +26,6 @@ export const insightCopy = {
       : `${label} came up in ${count} of your last ${window} check-ins.`,
   botheringALot: (label: string) => `${label} has been bothering you a lot lately.`,
   nextStep: 'Might be worth mentioning to your doctor.',
-  action: 'Prep notes for my appointment',
+  action: 'Prep my notes',
   nothingNotable: 'Nothing new stands out lately. Each check-in helps you see the bigger picture.',
 };

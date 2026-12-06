@@ -60,7 +60,7 @@ export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNote
             {snoozed ? (
               <VStack gap={1}>
                 <Label>Today's check-in</Label>
-                <Serif as="h2" font="title1">Okay, we'll check in tomorrow.</Serif>
+                <Serif as="h2" font="title1">Okay, I'll check in tomorrow.</Serif>
                 <Text font="body" color="fgMuted">No pressure. It'll be here whenever you're ready.</Text>
               </VStack>
             ) : (
@@ -68,7 +68,7 @@ export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNote
                 <Label>Today's check-in</Label>
                 <Serif as="h2" font="title1">How's this week been?</Serif>
                 <Text font="body" color="fgMuted">
-                  Talk or type, whatever's easier. We'll keep track so you don't have to.
+                  Talk or type, whatever's easier. I'll keep track so you don't have to.
                 </Text>
               </VStack>
             )}
@@ -97,8 +97,8 @@ export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNote
 
       {insight && (
         <FadeIn delay={0.16}>
-          <VStack as="section" aria-label="Something we noticed" background="bg" borderRadius={600} padding={3} gap={2}>
-            <Label dot>Something we noticed</Label>
+          <VStack as="section" aria-label="Something I noticed" background="bg" borderRadius={600} padding={3} gap={2}>
+            <Label dot>Something I noticed</Label>
             <VStack gap={1}>
               <Text font="title3" as="p">{insight.text}</Text>
               {insight.kind === 'suggest' && (

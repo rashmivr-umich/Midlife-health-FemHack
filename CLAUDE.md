@@ -57,6 +57,7 @@
 ## 4. Project — **TBD**
 
 ### Working concept (exploring — not locked)
+- **Name:** Sol, the AI companion. It speaks in first person, is warm and semi-casual.
 - **User:** women in their 30s and up who may be entering perimenopause without realizing it
 - **Problem:** perimenopause symptoms are vague, start years early, get dismissed or forgotten (brain fog); symptom-tracking apps are crowded and people stop using them
 - **Idea:** low-effort check-ins that meet her where she is (AI voice call she answers / schedules, text, email, Slack bot) → structured symptom history → flags when it's worth seeing a doctor → doctor-ready summary
@@ -264,6 +265,10 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 6 | Doctor-suggestion trigger: topic in 3+ of last 4 check-ins, or latest rating "a lot"+ (`frontend/src/config/insightRules.ts`) | Placeholder rule [needs clinician check] |
 | Dec 6 | Highlight/evidence quotes stored but hidden; shown only when she taps a topic | Keeps her words clean; shows where each data point came from |
 | Dec 6 | Look: black and white, warm orange accent `#FF6A1A`, DM Sans for UI, Newsreader serif for her words and headline questions, geometric rising-sun motif | Calm, warm, not clinical; one signature visual reused across screens |
+| Dec 6 | Companion and app are named "Sol"; it speaks in first person ("Something I noticed", "Hi Maya, it's Sol") and is clearly an AI, never posing as a person | Warm companion voice without pretending to be human |
+| Dec 6 | Insight button reads "Prep my notes" | Shorter, fits on one line |
+| Dec 6 | Trends: one slim line per topic (not several lines per chart), ratings in words, faint orange marks for period weeks; built with CDS charts | Overlapping lines hid each other; calmer than a dashboard |
+| Dec 6 | Trends "top 3" = highest average rating over the last 4 weeks, ignoring weeks a topic wasn't discussed | Reflects what bothers her most right now |
 
 ## 12. Open questions
 
@@ -275,15 +280,17 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - [ ] Which AI model does the agent use: Grok, Concentrate AI, or Grok via Concentrate? (decides whether `CONCENTRATE_API_KEY` stays)
 - [ ] Clinician: confirm the doctor-suggestion trigger and wording in `insightRules.ts`
 - [ ] Engineer: confirm the agent's output matches `frontend/src/data/types.ts`
+- [ ] Confirm companion/app name ("Sol")
 
 ## 13. Status
 
-**Now:** Waiting for Rashmi's OK on the Home visual pass (branch `front-end-ui`, not pushed).
-**Next:** 1) Trends screen 2) Check-in detail screen 3) Check-ins list
+**Now:** Waiting for Rashmi's OK on Trends (branch `front-end-ui`, not pushed).
+**Next:** 1) Check-in detail screen 2) Check-ins list 3) Push `front-end-ui` and merge to main once it all works
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
 - **Dec 6, ~5:30pm:** Home visual pass: DM Sans + Newsreader, dark-to-burnt-orange check-in card, geometric rising sun, waveform in Start, accent dot on insight label, "Remind me tomorrow", tab bar no longer covers content. Shared look lives in `frontend/src/brand/` (tokens, RisingSun, Waveform, Label, Serif).
+- **Dec 6, ~6:30pm:** Copy now in Sol's first-person voice ("Something I noticed", "Hi Maya, it's Sol"); button "Prep my notes". Trends screen built: top 3 (last 4 weeks), four groups with 10-week lines, period strip on the same week axis, tap any topic for the dates and her exact words.
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
 
 ---

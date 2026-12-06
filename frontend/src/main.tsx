@@ -6,6 +6,7 @@ import '@coinbase/cds-icons/fonts/web/icon-font.css';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/newsreader/opsz.css';
 import '@fontsource-variable/newsreader/opsz-italic.css';
+import { PortalProvider } from '@coinbase/cds-web/overlays/PortalProvider';
 import { MediaQueryProvider } from '@coinbase/cds-web/system/MediaQueryProvider';
 import { ThemeProvider } from '@coinbase/cds-web/system/ThemeProvider';
 import { theme } from './theme';
@@ -16,7 +17,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MediaQueryProvider>
       <ThemeProvider theme={theme} activeColorScheme="light">
-        <App />
+        <PortalProvider>
+          <App />
+        </PortalProvider>
       </ThemeProvider>
     </MediaQueryProvider>
   </StrictMode>,

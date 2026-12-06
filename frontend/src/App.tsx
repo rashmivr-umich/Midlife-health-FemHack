@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { TAB_BAR_SPACE, TabBar, type Tab } from './components/TabBar';
 import { Home } from './screens/Home';
 import { Placeholder } from './screens/Placeholder';
+import { Trends } from './screens/Trends';
 
 type Screen = Tab | 'start' | 'prep';
 const screens: Screen[] = ['home', 'trends', 'checkins', 'start', 'prep'];
@@ -32,9 +33,7 @@ export default function App() {
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <div style={{ flex: 1, paddingBottom: isTab ? TAB_BAR_SPACE : 0 }}>
         {screen === 'home' && <Home onStart={() => go('start')} onPrepNotes={() => go('prep')} />}
-        {screen === 'trends' && (
-          <Placeholder title="Trends" body="How things have changed over time. Coming next." />
-        )}
+        {screen === 'trends' && <Trends />}
         {screen === 'checkins' && (
           <Placeholder title="Check-ins" body="Everything you've shared, in your own words. Coming next." />
         )}
