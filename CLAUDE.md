@@ -57,6 +57,7 @@
 ## 4. Project — **TBD**
 
 ### Working concept (exploring — not locked)
+- **Name:** Sol, the AI companion. It speaks in first person, is warm and semi-casual.
 - **User:** women in their 30s and up who may be entering perimenopause without realizing it
 - **Problem:** perimenopause symptoms are vague, start years early, get dismissed or forgotten (brain fog); symptom-tracking apps are crowded and people stop using them
 - **Idea:** low-effort check-ins that meet her where she is (AI voice call she answers / schedules, text, email, Slack bot) → structured symptom history → flags when it's worth seeing a doctor → doctor-ready summary
@@ -117,16 +118,8 @@
 - Agent workflow (LangGraph, retrieval): front-end reads mock JSON until the real agent is connected
 - SDK / portable agent: roadmap in the pitch, not built
 
-**Data contract:** DRAFT, waiting on the engineer's spec (incoming as a separate .md file). Mock data must match the agent's real output shape. Unknown values stay null, never invented. Made-up personas only.
-- Draft extraction shape (example from the Master doc; replace with the engineer's spec when it lands):
-  ```json
-  {
-    "symptoms": [{ "name": "headache", "severity": null, "reported": true }],
-    "sleep_hours": 4,
-    "stress": "self-reported high",
-    "medication_changes": null
-  }
-  ```
+**Data contract:** Data shape follows the clinician's topic codes (F1–F7, D1). See the mock JSON file once agreed with the engineer (`frontend/src/data/maya.json`). Natural language is primary; the 0–4 bother rating is inferred and hidden, with tapping as a fallback. Unknown values stay null, never invented. Made-up personas only.
+- Supporter / invite API from the engineer: `docs/partner-api.md` (needed in Phase 2).
 - Proposed endpoints (mock these in `frontend/src/services/` so swapping in the real agent is one change): `POST /agent/chat`, `GET /health/history`, `GET /health/insights`, `GET` + `POST /medications`, `POST /support/chat`, `POST /support/invite`. Supporter endpoints never return private health data.
 
 **Out of scope:** model training/fine-tuning, real auth, real pharmacy integration, SDK. (The Master doc lists LoRA fine-tuning and the SDK as later phases; the team decided neither is built this weekend.)
@@ -264,15 +257,46 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 | Time | Decision | Why |
 |---|---|---|
-| | | |
+| Dec 6 | No model training/fine-tuning; agent grounded in clinician topics + follow-up logic | Not feasible in 24h; Master doc puts LoRA in a later phase |
+| Dec 6 | Data uses clinician topic codes F1–F7, D1; her words are primary; 0–4 bother rating is inferred and hidden, tapping is a fallback | Low effort for her; ratings still power trends and the doctor summary |
+| Dec 6 | Front-end: Vite + React + TypeScript in `frontend/`, CDS components and CDS charts | Simplest mock-data setup; CDS-first rule (Recharts only if CDS charts fail) |
+| Dec 6 | React pinned to 18 | CDS's framer-motion 10 doesn't support React 19 |
+| Dec 6 | Home stays minimal: greeting, check-in card, ONE insight calculated in code | Calm first screen; no AI-written insight text |
+| Dec 6 | Doctor-suggestion trigger: topic in 3+ of last 4 check-ins, or latest rating "a lot"+ (`frontend/src/config/insightRules.ts`) | Placeholder rule [needs clinician check] |
+| Dec 6 | Highlight/evidence quotes stored but hidden; shown only when she taps a topic | Keeps her words clean; shows where each data point came from |
+| Dec 6 | Look: black and white, warm orange accent `#FF6A1A`, DM Sans for UI, Newsreader serif for her words and headline questions, geometric rising-sun motif | Calm, warm, not clinical; one signature visual reused across screens |
+| Dec 6 | Companion and app are named "Sol"; it speaks in first person ("Something I noticed", "Hi Maya, it's Sol") and is clearly an AI, never posing as a person | Warm companion voice without pretending to be human |
+| Dec 6 | Insight button reads "Prep my notes" | Shorter, fits on one line |
+| Dec 6 | Trends: one slim line per topic (not several lines per chart), ratings in words, faint orange marks for period weeks; built with CDS charts | Overlapping lines hid each other; calmer than a dashboard |
+| Dec 6 | Doctor notes: Sol pre-selects topics using the rules in `insightRules.ts` (3+ of last 4 check-ins, or latest rating "a lot"+); she can add or remove any topic; each is labeled "Sol suggested" or "You added"; "Prep my notes" includes everything selected and feeds the Phase 3 summary | Less work for her, still her call; same rules as the Home insight [needs clinician check] |
+| Dec 6 | Trends shows axis labels only in a topic's detail; no period lines on charts; the period card uses one circle per week | Less noise on the main screen |
+| Dec 6 | Only her changes to Sol's picks are saved in the browser (`localStorage`, key `sol.doctorNotes.v2`) until there's a backend | Demo-safe; suggestions stay current; Phase 3 reads the list via `useDoctorNotes()` / `doctorNotes()` |
+| Dec 6 | Trends "top 3" = highest average rating over the last 4 weeks, ignoring weeks a topic wasn't discussed | Reflects what bothers her most right now |
 
 ## 12. Open questions
 
 - [x] Slack invite (received from Melissa Dec 5)
-- [ ] Team placement: waiting on Team 5's reply (backup: Team 3, whose designer is out Sunday)
+- [x] Team placement (we have a team)
+- [x] Front-end tooling: Vite + React + TS (Rashmi confirming with the engineer)
+- [ ] Is there a medications screen in the MVP?
+- [ ] Health app integrations: assumed out of scope. Confirm.
+- [ ] Which AI model does the agent use: Grok, Concentrate AI, or Grok via Concentrate? (decides whether `CONCENTRATE_API_KEY` stays)
+- [ ] Clinician: confirm the doctor-suggestion trigger and wording in `insightRules.ts`
+- [ ] Engineer: confirm the agent's output matches `frontend/src/data/types.ts`
+- [ ] Confirm companion/app name ("Sol")
+- [ ] Clinician: are the Trends summary lines OK ("bothered you a lot three check-ins in a row", "more than when you started checking in")? Rules in `frontend/src/lib/trends.ts` [needs clinician check]
 
 ## 13. Status
 
+**Now:** Check-in detail screen (branch `front-end-ui`). Home + Trends are merged to `main`.
+**Next:** 1) Check-in detail screen 2) Check-ins list 3) Merge `front-end-ui` to main again once those work
+
+- **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
+- **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
+- **Dec 6, ~5:30pm:** Home visual pass: DM Sans + Newsreader, dark-to-burnt-orange check-in card, geometric rising sun, waveform in Start, accent dot on insight label, "Remind me tomorrow", tab bar no longer covers content. Shared look lives in `frontend/src/brand/` (tokens, RisingSun, Waveform, Label, Serif).
+- **Dec 6, ~6:30pm:** Copy now in Sol's first-person voice ("Something I noticed", "Hi Maya, it's Sol"); button "Prep my notes". Trends screen built: top 3 (last 4 weeks), four groups with 10-week lines, period strip on the same week axis, tap any topic for the dates and her exact words.
+- **Dec 6, ~7:30pm:** Trends revised to be actionable: top 3 as cards (one-line summary calculated in code, small trend line, "Add to my doctor notes"), everything else as compact rows with sparklines, topic drawer kept inside the phone frame (chart with labels, her exact words, toggle), period circles with "44 days between your last two periods", and "Prep my notes · N" at the bottom. Chosen topics are saved on the device for Phase 3 (`frontend/src/lib/doctorNotes.ts`).
+- **Dec 6, ~8pm:** Doctor notes: Sol pre-selects topics (same rules as the Home insight), she can add or remove any; labels "Sol suggested" / "You added"; toggle reads "Add to notes" / "Added to notes". `front-end-ui` pushed and merged into `main` (Home + Trends).
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
 
 ---
@@ -311,6 +335,16 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - Commit small and often, with plain-English messages that say what changed.
 - **Ask before any push, merge, or delete.**
 - After each step, say in one or two lines what was done and what's next.
+
+### Keeping CLAUDE.md current (required)
+CLAUDE.md is the team's shared memory. Teammates read it on GitHub, and you re-read it after context is compacted or cleared. Keep it accurate without being asked:
+- After each screen or meaningful milestone, update:
+  - Section 13 (Status): what's done, with the date and time
+  - Section 11 (Decision log): any decision we made and why (one line each)
+  - Section 12 (Open questions): add new ones, check off resolved ones
+- Keep a "Now / Next" block at the top of Section 13: what's in progress, and the next 2–3 steps. Update it every time you finish something.
+- Commit CLAUDE.md together with the related work, so the status on GitHub always matches the code.
+- Keep updates short. This is a status board, not a diary.
 
 ### General instructions
 

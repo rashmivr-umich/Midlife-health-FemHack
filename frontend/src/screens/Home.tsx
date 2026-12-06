@@ -1,0 +1,118 @@
+// Home: calm and minimal. Greeting, today's check-in, and ONE insight. Nothing else.
+import { useEffect, useState } from 'react';
+import { Button } from '@coinbase/cds-web/buttons/Button';
+import { VStack } from '@coinbase/cds-web/layout';
+import { InvertedThemeProvider } from '@coinbase/cds-web/system/ThemeProvider';
+import { Text } from '@coinbase/cds-web/typography/Text';
+import { Label } from '../brand/Label';
+import { RisingSun } from '../brand/RisingSun';
+import { Serif } from '../brand/Serif';
+import { gradients } from '../brand/tokens';
+import { Waveform } from '../brand/Waveform';
+import { FadeIn } from '../components/FadeIn';
+import type { HealthHistory } from '../data/types';
+import { pickInsight, type Insight } from '../lib/insight';
+import { getHealthHistory } from '../services/health';
+
+function greeting(now: Date) {
+  const h = now.getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNotes: () => void }) {
+  const [data, setData] = useState<HealthHistory | null>(null);
+  const [snoozed, setSnoozed] = useState(false);
+
+  useEffect(() => {
+    getHealthHistory().then(setData);
+  }, []);
+
+  const now = new Date();
+  const insight: Insight | null = data ? pickInsight(data.check_ins) : null;
+
+  return (
+    <VStack as="main" gap={3} paddingX={2} paddingTop={6} paddingBottom={4}>
+      <FadeIn>
+        <VStack gap={0.5}>
+          <Text font="label2" color="fgMuted">
+            {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+          </Text>
+          <Text as="h1" font="display3">
+            {greeting(now)}
+            {data ? `, ${data.profile.name}` : ''}.
+          </Text>
+        </VStack>
+      </FadeIn>
+
+      <FadeIn delay={0.08}>
+        <InvertedThemeProvider>
+          <VStack
+            as="section"
+            aria-label="Today's check-in"
+            borderRadius={600}
+            padding={3}
+            gap={3}
+            style={{ background: gradients.cardDark, overflow: 'hidden' }}
+          >
+            <RisingSun height={96} />
+            {snoozed ? (
+              <VStack gap={1}>
+                <Label>Today's check-in</Label>
+                <Serif as="h2" font="title1">Okay, I'll check in tomorrow.</Serif>
+                <Text font="body" color="fgMuted">No pressure. It'll be here whenever you're ready.</Text>
+              </VStack>
+            ) : (
+              <VStack gap={1}>
+                <Label>Today's check-in</Label>
+                <Serif as="h2" font="title1">How's this week been?</Serif>
+                <Text font="body" color="fgMuted">
+                  Talk or type, whatever's easier. I'll keep track so you don't have to.
+                </Text>
+              </VStack>
+            )}
+            <VStack gap={1}>
+              {snoozed ? (
+                <Button variant="secondary" block onClick={() => setSnoozed(false)}>
+                  Actually, let's do it now
+                </Button>
+              ) : (
+                <>
+                  <Button variant="primary" block onClick={onStart}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                      <Waveform />
+                      Start
+                    </span>
+                  </Button>
+                  <Button variant="tertiary" block transparent onClick={() => setSnoozed(true)}>
+                    Remind me tomorrow
+                  </Button>
+                </>
+              )}
+            </VStack>
+          </VStack>
+        </InvertedThemeProvider>
+      </FadeIn>
+
+      {insight && (
+        <FadeIn delay={0.16}>
+          <VStack as="section" aria-label="Something I noticed" background="bg" borderRadius={600} padding={3} gap={2}>
+            <Label dot>Something I noticed</Label>
+            <VStack gap={1}>
+              <Text font="title3" as="p">{insight.text}</Text>
+              {insight.kind === 'suggest' && (
+                <Text font="body" color="fgMuted">{insight.nextStep}</Text>
+              )}
+            </VStack>
+            {insight.kind === 'suggest' && (
+              <Button variant="secondary" block endIcon="arrowRight" onClick={onPrepNotes}>
+                {insight.action}
+              </Button>
+            )}
+          </VStack>
+        </FadeIn>
+      )}
+    </VStack>
+  );
+}
