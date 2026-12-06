@@ -256,15 +256,34 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 | Time | Decision | Why |
 |---|---|---|
-| | | |
+| Dec 6 | No model training/fine-tuning; agent grounded in clinician topics + follow-up logic | Not feasible in 24h; Master doc puts LoRA in a later phase |
+| Dec 6 | Data uses clinician topic codes F1–F7, D1; her words are primary; 0–4 bother rating is inferred and hidden, tapping is a fallback | Low effort for her; ratings still power trends and the doctor summary |
+| Dec 6 | Front-end: Vite + React + TypeScript in `frontend/`, CDS components and CDS charts | Simplest mock-data setup; CDS-first rule (Recharts only if CDS charts fail) |
+| Dec 6 | React pinned to 18 | CDS's framer-motion 10 doesn't support React 19 |
+| Dec 6 | Home stays minimal: greeting, check-in card, ONE insight calculated in code | Calm first screen; no AI-written insight text |
+| Dec 6 | Doctor-suggestion trigger: topic in 3+ of last 4 check-ins, or latest rating "a lot"+ (`frontend/src/config/insightRules.ts`) | Placeholder rule [needs clinician check] |
+| Dec 6 | Highlight/evidence quotes stored but hidden; shown only when she taps a topic | Keeps her words clean; shows where each data point came from |
+| Dec 6 | Look: black and white, warm orange accent `#FF6A1A`, DM Sans for UI, Newsreader serif for her words and headline questions, geometric rising-sun motif | Calm, warm, not clinical; one signature visual reused across screens |
 
 ## 12. Open questions
 
 - [x] Slack invite (received from Melissa Dec 5)
-- [ ] Team placement: waiting on Team 5's reply (backup: Team 3, whose designer is out Sunday)
+- [x] Team placement (we have a team)
+- [x] Front-end tooling: Vite + React + TS (Rashmi confirming with the engineer)
+- [ ] Is there a medications screen in the MVP?
+- [ ] Health app integrations: assumed out of scope. Confirm.
+- [ ] Which AI model does the agent use: Grok, Concentrate AI, or Grok via Concentrate? (decides whether `CONCENTRATE_API_KEY` stays)
+- [ ] Clinician: confirm the doctor-suggestion trigger and wording in `insightRules.ts`
+- [ ] Engineer: confirm the agent's output matches `frontend/src/data/types.ts`
 
 ## 13. Status
 
+**Now:** Waiting for Rashmi's OK on the Home visual pass (branch `front-end-ui`, not pushed).
+**Next:** 1) Trends screen 2) Check-in detail screen 3) Check-ins list
+
+- **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
+- **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
+- **Dec 6, ~5:30pm:** Home visual pass: DM Sans + Newsreader, dark-to-burnt-orange check-in card, geometric rising sun, waveform in Start, accent dot on insight label, "Remind me tomorrow", tab bar no longer covers content. Shared look lives in `frontend/src/brand/` (tokens, RisingSun, Waveform, Label, Serif).
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
 
 ---
@@ -303,6 +322,16 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - Commit small and often, with plain-English messages that say what changed.
 - **Ask before any push, merge, or delete.**
 - After each step, say in one or two lines what was done and what's next.
+
+### Keeping CLAUDE.md current (required)
+CLAUDE.md is the team's shared memory. Teammates read it on GitHub, and you re-read it after context is compacted or cleared. Keep it accurate without being asked:
+- After each screen or meaningful milestone, update:
+  - Section 13 (Status): what's done, with the date and time
+  - Section 11 (Decision log): any decision we made and why (one line each)
+  - Section 12 (Open questions): add new ones, check off resolved ones
+- Keep a "Now / Next" block at the top of Section 13: what's in progress, and the next 2–3 steps. Update it every time you finish something.
+- Commit CLAUDE.md together with the related work, so the status on GitHub always matches the code.
+- Keep updates short. This is a status board, not a diary.
 
 ### General instructions
 

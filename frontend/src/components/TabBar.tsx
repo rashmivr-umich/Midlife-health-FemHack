@@ -4,6 +4,9 @@ import { Pressable } from '@coinbase/cds-web/system/Pressable';
 import { Text } from '@coinbase/cds-web/typography/Text';
 import type { IconName } from '@coinbase/cds-common/types/IconName';
 
+/** Space screens leave at the bottom so the floating tab bar never covers content. */
+export const TAB_BAR_SPACE = 112;
+
 export type Tab = 'home' | 'trends' | 'checkins';
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
@@ -14,7 +17,19 @@ const tabs: { id: Tab; label: string; icon: IconName }[] = [
 
 export function TabBar({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {
   return (
-    <nav aria-label="Main" style={{ position: 'sticky', bottom: 0, padding: '0 16px 16px' }}>
+    <nav
+      aria-label="Main"
+      style={{
+        position: 'fixed',
+        bottom: 0,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: '100%',
+        maxWidth: 390,
+        padding: '0 16px 16px',
+        zIndex: 10,
+      }}
+    >
       <HStack
         background="bg"
         borderRadius={1000}

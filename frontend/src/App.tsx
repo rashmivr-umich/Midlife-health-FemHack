@@ -1,6 +1,6 @@
 // Simple screen switching with the URL hash, so the browser back button works.
 import { useEffect, useState } from 'react';
-import { TabBar, type Tab } from './components/TabBar';
+import { TAB_BAR_SPACE, TabBar, type Tab } from './components/TabBar';
 import { Home } from './screens/Home';
 import { Placeholder } from './screens/Placeholder';
 
@@ -30,7 +30,7 @@ export default function App() {
 
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ flex: 1 }}>
+      <div style={{ flex: 1, paddingBottom: isTab ? TAB_BAR_SPACE : 0 }}>
         {screen === 'home' && <Home onStart={() => go('start')} onPrepNotes={() => go('prep')} />}
         {screen === 'trends' && (
           <Placeholder title="Trends" body="How things have changed over time. Coming next." />

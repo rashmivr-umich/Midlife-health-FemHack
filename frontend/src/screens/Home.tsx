@@ -4,6 +4,11 @@ import { Button } from '@coinbase/cds-web/buttons/Button';
 import { VStack } from '@coinbase/cds-web/layout';
 import { InvertedThemeProvider } from '@coinbase/cds-web/system/ThemeProvider';
 import { Text } from '@coinbase/cds-web/typography/Text';
+import { Label } from '../brand/Label';
+import { RisingSun } from '../brand/RisingSun';
+import { Serif } from '../brand/Serif';
+import { gradients } from '../brand/tokens';
+import { Waveform } from '../brand/Waveform';
 import { FadeIn } from '../components/FadeIn';
 import type { HealthHistory } from '../data/types';
 import { pickInsight, type Insight } from '../lib/insight';
@@ -43,17 +48,25 @@ export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNote
 
       <FadeIn delay={0.08}>
         <InvertedThemeProvider>
-          <VStack as="section" aria-label="Today's check-in" background="bg" borderRadius={600} padding={3} gap={3}>
+          <VStack
+            as="section"
+            aria-label="Today's check-in"
+            borderRadius={600}
+            padding={3}
+            gap={3}
+            style={{ background: gradients.cardDark, overflow: 'hidden' }}
+          >
+            <RisingSun height={96} />
             {snoozed ? (
               <VStack gap={1}>
-                <Text font="label2" color="fgMuted">Today's check-in</Text>
-                <Text as="h2" font="title1">Okay, we'll check in tomorrow.</Text>
+                <Label>Today's check-in</Label>
+                <Serif as="h2" font="title1">Okay, we'll check in tomorrow.</Serif>
                 <Text font="body" color="fgMuted">No pressure. It'll be here whenever you're ready.</Text>
               </VStack>
             ) : (
               <VStack gap={1}>
-                <Text font="label2" color="fgMuted">Today's check-in</Text>
-                <Text as="h2" font="title1">How's this week been?</Text>
+                <Label>Today's check-in</Label>
+                <Serif as="h2" font="title1">How's this week been?</Serif>
                 <Text font="body" color="fgMuted">
                   Talk or type, whatever's easier. We'll keep track so you don't have to.
                 </Text>
@@ -67,10 +80,13 @@ export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNote
               ) : (
                 <>
                   <Button variant="primary" block onClick={onStart}>
-                    Start
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                      <Waveform />
+                      Start
+                    </span>
                   </Button>
                   <Button variant="tertiary" block transparent onClick={() => setSnoozed(true)}>
-                    Not now, remind me tomorrow
+                    Remind me tomorrow
                   </Button>
                 </>
               )}
@@ -82,7 +98,7 @@ export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNote
       {insight && (
         <FadeIn delay={0.16}>
           <VStack as="section" aria-label="Something we noticed" background="bg" borderRadius={600} padding={3} gap={2}>
-            <Text font="label2" color="fgMuted">Something we noticed</Text>
+            <Label dot>Something we noticed</Label>
             <VStack gap={1}>
               <Text font="title3" as="p">{insight.text}</Text>
               {insight.kind === 'suggest' && (

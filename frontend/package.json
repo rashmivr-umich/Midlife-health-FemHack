@@ -17,8 +17,8 @@
     "@coinbase/cds-utils": "^2.3.5",
     "@coinbase/cds-web": "^9.30.1",
     "@coinbase/cds-web-visualization": "^4.0.0",
-    "@fontsource-variable/inter": "^5.3.1",
-    "@fontsource/newsreader": "^5.3.1",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "framer-motion": "^10.18.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

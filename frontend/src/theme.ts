@@ -1,19 +1,13 @@
-// CDS theme, restyled to feel calm and editorial (mostly black and white, one warm accent).
+// CDS theme built from the shared brand tokens (src/brand/tokens.ts), restyled to feel calm and editorial (mostly black and white, one warm accent).
 // Contrast checked: fgMuted on bgAlternate ≈ 6:1, accent text on white ≈ 5.5:1,
 // black text on the accent fill ≈ 7:1. White text on the accent fill fails, so don't use it.
 import type { ThemeConfig } from '@coinbase/cds-web/core/theme';
 import { defaultTheme } from '@coinbase/cds-web/themes/defaultTheme';
+import { colors, fonts } from './brand/tokens';
 
-const ink = 'rgb(17,17,17)';
-const paper = 'rgb(255,255,255)';
-const warmGray = 'rgb(244,243,241)';
-const muted = 'rgb(92,92,92)';
-const accent = 'rgb(255,106,26)'; // fills, chart lines (use black text on it)
-const accentText = 'rgb(184,67,0)'; // accent-colored text on white
-
-export const accentColor = accent;
-export const serifFont = "'Newsreader', Georgia, serif";
-const sans = "'Inter Variable', system-ui, -apple-system, sans-serif";
+const { ink, paper, muted, accent, accentText } = colors;
+const warmGray = colors.page;
+const sans = fonts.sans;
 
 const allFonts = (family: string) =>
   Object.fromEntries(Object.keys(defaultTheme.fontFamily).map((k) => [k, family])) as ThemeConfig['fontFamily'];
