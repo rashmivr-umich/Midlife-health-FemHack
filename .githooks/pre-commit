@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Blocks commits that include .env files or text that looks like an API key.
+# Turn on once per clone:  git config core.hooksPath .githooks
+# Emergency override (only if it's a false alarm):  git commit --no-verify
+
+fail=0
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+
+for f in $staged; do
+  case "$(basename "$f")" in
+    .env.example) ;;
+    .env|.env.*|*.pem|*.key)
+      echo "BLOCKED: $f looks like a secrets file. Unstage it: git restore --staged \"$f\""
+      fail=1 ;;
+  esac
+done
+
+# Common key shapes: sk-..., AKIA..., ghp_..., AIza..., xox?-..., private key blocks,
+# and NAME_KEY=value / TOKEN=value / SECRET=value lines with a real value.
+pattern='(sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|AIza[0-9A-Za-z_-]{35}|xox[abpr]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(API_KEY|SECRET|TOKEN|PASSWORD)[A-Z_]*[[:space:]]*[=:][[:space:]]*["'\'']?[A-Za-z0-9_./+-]{16,})'
+hits=$(git diff --cached -U0 --diff-filter=ACM -- . ':(exclude).githooks/pre-commit' | grep '^+' | grep -v '^+++' | grep -Ei "$pattern")
+if [ -n "$hits" ]; then
+  echo "BLOCKED: staged changes contain something that looks like a secret:"
+  echo "$hits" | cut -c1-120
+  fail=1
+fi
+
+if [ $fail -ne 0 ]; then
+  echo "Move secrets into .env (not committed) and try again."
+  exit 1
+fi

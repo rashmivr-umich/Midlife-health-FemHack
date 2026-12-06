@@ -100,7 +100,7 @@
   3. TBD
 - **Screens / components needed:** TBD
 - **Data:** (mock data, real API, AI model) TBD
-- **AI usage, if any:** TBD
+- **AI usage, if any:** TBD. Available: Concentrate AI with $25 of team credit (key: `CONCENTRATE_API_KEY`). The engineer is deciding the stack.
 - **Out of scope (explicitly NOT building):** TBD
 
 ---
@@ -263,6 +263,26 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 3. **Update `README.md`**: project name, one-sentence pitch, team, how to run locally, and where secrets go.
 4. Before any commit, check that no API keys or `.env` files are staged.
 5. Tell Rashmi what was created and wait for her OK before committing.
+
+### Security & data rules (always)
+
+- **Never commit secrets.** API keys, tokens and passwords go in `.env` only. `.env` is gitignored. The repo is **public**.
+- **New key?** Add its name (empty value) and a one-line comment to `.env.example`.
+- **Before every commit:** run `git status` and `git diff --cached`, check for anything that looks like a secret, and tell the person what you found. The `.githooks/pre-commit` hook is a backup, not a replacement.
+- **Keys stay server-side.** Never put an API key in front-end code, browser JS, or a URL. Call AI providers from a server route or serverless function.
+- **Health data: made-up test personas only.** Never real people's information, in code, mock data, AI prompts, screenshots, or the demo.
+- **Watch AI spend.** We have about $25 of Concentrate AI credit. Use a cheap model while developing, cache or mock responses for the demo, and don't loop calls.
+- **Don't publish copyrighted source files** (for example the McKinsey PDF in `reads/`). Summaries we wrote are fine.
+- **No new dependencies without a reason.** Prefer well-known packages, and pin them with the lockfile.
+
+### Git workflow (24-hour clock)
+
+- Pull `main` before starting any task.
+- Small fix: commit on `main`. Anything bigger: a short-lived branch (ask Rashmi for the name), merged back as soon as it works.
+- **`main` must always run.** We demo from it. Don't merge anything broken; run the app first.
+- Commit small and often, with plain-English messages that say what changed.
+- **Ask before any push, merge, or delete.**
+- After each step, say in one or two lines what was done and what's next.
 
 ### General instructions
 
