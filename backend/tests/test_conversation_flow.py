@@ -23,3 +23,21 @@ def test_safety_turns_do_not_count_toward_the_limit():
 def test_closing_uses_her_name_when_known():
     assert closing("Maya") == "Thanks, Maya. That's everything for today. Rest well."
     assert "Thanks for checking in" in closing(None)
+
+
+def test_tiredness_offers_a_break_once():
+    from backend.conversation_flow import BREAK_OFFER
+    assert next_step("I'm so tired lately.", turns("question", "question"), 5) == ("break_offer", BREAK_OFFER)
+    # she keeps going: the model asks the next follow-up, and the offer isn't repeated
+    assert next_step("No, let's keep going.", turns("question", "question", "break_offer"), 5) is None
+    assert next_step("Still exhausted at work.", turns("question", "question", "break_offer", "question"), 5) is None
+
+
+def test_ends_only_when_she_chooses_to_stop():
+    two = turns("question", "question")
+    assert next_step("I'm tired. Let's wrap up.", two, 5) == ("closing", None)
+    assert next_step("Yes please.", turns("question", "break_offer"), 5) == ("closing", None)
+    assert next_step("Yeah, pick it up tomorrow.", turns("question", "break_offer"), 5) == ("closing", None)
+    assert next_step("I'm done.", two, 5) == ("closing", None)
+    assert next_step("Yes, keep going.", turns("question", "break_offer"), 5) is None
+    assert next_step("Yes, my knees hurt too.", two, 5) is None
