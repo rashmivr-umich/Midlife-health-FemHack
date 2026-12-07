@@ -88,6 +88,85 @@ body {
   color: #fff;
 }
 
+.basic-row {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  gap: 12px;
+  align-items: baseline;
+  row-gap: 4px;
+  padding: 12px 0;
+  width: 100%;
+  text-align: left;
+}
+
+/* ---- Bottom sheet (inside the 390px phone frame) ---- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(17, 17, 17, 0.35);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  animation: sheet-fade 160ms ease-out;
+}
+.sheet {
+  width: 100%;
+  max-width: 390px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  padding: 10px 20px 28px;
+  outline: none;
+  animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet-grip {
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(17, 17, 17, 0.18);
+  margin: 0 auto 14px;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-backdrop {
+    animation: none;
+  }
+}
+
+/* ---- Toggles: iOS size (about 51x31), 44px tap area, black when on ---- */
+.switch-std {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.switch-std .cds-Switch {
+  transform: scale(0.94);
+  transform-origin: center;
+}
+.switch-std input[role='switch'] {
+  top: -8px !important;
+  bottom: -8px !important;
+  left: -4px !important;
+  right: -4px !important;
+  width: auto !important;
+  height: auto !important;
+}
+
 /* ---- Profile: About you items and small controls ---- */
 .about-item + .about-item {
   border-top: 1px solid rgba(17, 17, 17, 0.08);

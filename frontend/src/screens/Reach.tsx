@@ -1,5 +1,6 @@
 // Profile → "How Sol reaches you". One row per channel with its status; her preferred channel
-// (only working ones) and her check-in day and time. "Coming soon" channels are never shown as
+// (only working ones) and her check-in day and time. Channels that aren't built yet show no tag and
+// open a one-line sheet when tapped (Slack's offers a preview); they are never shown as
 // working: Slack opens a clearly labeled preview, email does nothing.
 import { useState } from 'react';
 import { Button } from '@coinbase/cds-web/buttons/Button';
@@ -11,6 +12,7 @@ import { Text } from '@coinbase/cds-web/typography/Text';
 import { Label } from '../brand/Label';
 import { colors, fonts } from '../brand/tokens';
 import { OptionCard } from '../components/OptionCard';
+import { OnItsWaySheet } from '../components/Sheet';
 import { StatusPill } from '../components/StatusPill';
 import { dayNames, hourWords, isWorking, reachChannels, scheduleWords, setReach, useReach, type ReachChannel } from '../lib/reach';
 
@@ -40,6 +42,7 @@ function ChannelIcon({ name, muted }: { name: (typeof reachChannels)[number]['ic
 export function Reach({ onBack, onSlackPreview }: { onBack: () => void; onSlackPreview: () => void }) {
   const reach = useReach();
   const [editing, setEditing] = useState(false);
+  const [later, setLater] = useState<ReachChannel | null>(null);
   const [day, setDay] = useState(reach.day);
   const [hour, setHour] = useState(reach.hour);
 
@@ -63,7 +66,7 @@ export function Reach({ onBack, onSlackPreview }: { onBack: () => void; onSlackP
       <VStack as="section" aria-labelledby="reach-channels" background="bg" borderRadius={600} paddingX={3} paddingY={1}>
         <h2 id="reach-channels" className="sr-only">Channels</h2>
         {reachChannels.map((c, i) => {
-          const soon = c.status === 'Coming soon';
+          const soon = c.status === 'later';
           const row = (
             <HStack gap={1.5} alignItems="center" paddingY={2} width="100%" borderedTop={i > 0}>
               <ChannelIcon name={c.icon} muted={soon} />
@@ -79,14 +82,14 @@ export function Reach({ onBack, onSlackPreview }: { onBack: () => void; onSlackP
                   </HStack>
                 )}
               </VStack>
-              <StatusPill word={c.status} />
-              {c.id === 'slack' && <Icon name="caretRight" size="s" color="fgMuted" />}
+              {!soon && <StatusPill word={c.status} />}
+              {soon && <Icon name="caretRight" size="s" color="fgMuted" />}
             </HStack>
           );
           return (
             <div key={c.id}>
-              {c.id === 'slack' ? (
-                <Pressable onClick={onSlackPreview} background="bg" style={{ width: '100%' }} aria-label="Slack, coming soon. See a preview.">
+              {soon ? (
+                <Pressable onClick={() => setLater(c.id)} background="bg" style={{ width: '100%' }} aria-haspopup="dialog" aria-label={`${c.name}. ${c.description}`}>
                   {row}
                 </Pressable>
               ) : (
@@ -176,6 +179,21 @@ export function Reach({ onBack, onSlackPreview }: { onBack: () => void; onSlackP
         </VStack>
         <Text font="label2" color="fgMuted">Slack and email aren't ready yet.</Text>
       </VStack>
+      {later === 'slack' && (
+        <OnItsWaySheet title="Slack" line="Slack check-ins are on their way." onClose={() => setLater(null)}>
+          <Button
+            variant="primary"
+            block
+            onClick={() => {
+              setLater(null);
+              onSlackPreview();
+            }}
+          >
+            See a preview
+          </Button>
+        </OnItsWaySheet>
+      )}
+      {later === 'email' && <OnItsWaySheet title="Email" line="Email check-ins are on their way." onClose={() => setLater(null)} />}
     </VStack>
   );
 }

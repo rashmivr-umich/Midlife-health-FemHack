@@ -1,5 +1,5 @@
 // Notification choices on her Profile, saved on this device (key sol.notify.v1). Design only:
-// nothing is sent yet. Calendar connection is not built ("coming soon").
+// nothing is sent yet. Calendar connection is not built yet (one-line sheet).
 import { useSyncExternalStore } from 'react';
 
 export type NotifyKey = 'checkins' | 'circle' | 'patterns' | 'appointments';

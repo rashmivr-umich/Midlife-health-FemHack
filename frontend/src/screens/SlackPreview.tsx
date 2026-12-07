@@ -1,5 +1,5 @@
 // Preview of a future Slack check-in: Maya tags @Sol in a message, Sol replies in the thread with a
-// follow-up question. Mock only (Slack is "Coming soon"), so it's clearly labeled as a preview and
+// follow-up question. Mock only (Slack isn't built yet), so it's clearly labeled as a preview and
 // nothing here is saved. A generic team-chat look, no Slack logo or branding.
 import { IconButton } from '@coinbase/cds-web/buttons/IconButton';
 import { Icon } from '@coinbase/cds-web/icons/Icon';
@@ -29,7 +29,7 @@ export function SlackPreview({ onBack }: { onBack: () => void }) {
 
       <HStack gap={1} alignItems="flex-start" background="bg" borderRadius={600} padding={2}>
         <Icon name="info" size="s" color="fgMuted" />
-        <Text font="label2" color="fgMuted">Coming soon. This is a preview of how it could work; Slack isn't connected yet.</Text>
+        <Text font="label2" color="fgMuted">A preview of how it could work. Slack isn't connected yet.</Text>
       </HStack>
 
       <VStack background="bg" borderRadius={600} overflow="hidden" aria-label="Example Slack thread">

@@ -1,21 +1,22 @@
 // "How Sol reaches you": her channels, the one she prefers and her check-in day and time.
-// Only "live" and "connected" channels can be preferred; "coming soon" ones are never shown as working.
+// Only "live" and "connected" channels can be preferred. Channels that aren't built ("later") show no
+// status tag; tapping one opens a one-line sheet and never pretends to work.
 // Saved in this browser (localStorage) until there's a backend. Telegram is a placeholder
 // until we confirm our teammate's bot.
 import { useSyncExternalStore } from 'react';
 import type { IconName } from '@coinbase/cds-common/types/IconName';
 
 export type ReachChannel = 'phone' | 'telegram' | 'slack' | 'email';
-export type ReachStatus = 'Live' | 'Connected' | 'Coming soon';
+export type ReachStatus = 'Live' | 'Connected' | 'later';
 
 export const reachChannels: { id: ReachChannel; name: string; description: string; icon: IconName; status: ReachStatus }[] = [
   { id: 'phone', name: 'Phone call', description: 'Sol calls you for a quick check-in.', icon: 'phone', status: 'Live' },
   { id: 'telegram', name: 'Telegram', description: 'Message Sol anytime.', icon: 'paperAirplane', status: 'Connected' },
-  { id: 'slack', name: 'Slack', description: 'Tag @Sol in a message.', icon: 'atSign', status: 'Coming soon' },
-  { id: 'email', name: 'Email', description: 'A weekly check-in in your inbox.', icon: 'email', status: 'Coming soon' },
+  { id: 'slack', name: 'Slack', description: 'Tag @Sol in a message.', icon: 'atSign', status: 'later' },
+  { id: 'email', name: 'Email', description: 'A weekly check-in in your inbox.', icon: 'email', status: 'later' },
 ];
 
-export const isWorking = (c: ReachChannel) => reachChannels.find((x) => x.id === c)?.status !== 'Coming soon';
+export const isWorking = (c: ReachChannel) => reachChannels.find((x) => x.id === c)?.status !== 'later';
 
 export type ReachSettings = { preferred: ReachChannel; day: number; hour: number }; // day: 0 Sunday … 6 Saturday
 export const STORAGE_KEY = 'sol.reach.v1';

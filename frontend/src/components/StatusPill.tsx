@@ -1,4 +1,4 @@
-// Small pill: Connected or Live (dark), Invited, Paused or Coming soon (quiet).
+// Small pill: Connected or Live (dark), Invited or Paused (quiet).
 import { Text } from '@coinbase/cds-web/typography/Text';
 
 export function StatusPill({ word }: { word: string }) {

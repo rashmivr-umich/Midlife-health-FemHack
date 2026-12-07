@@ -107,6 +107,8 @@ export default function App() {
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <div style={{ flex: 1, paddingBottom: isTab ? TAB_BAR_SPACE : 0 }}>{screen}</div>
       {isTab && <TabBar active={tab} onChange={(t) => go(t)} />}
+      {/* Bottom sheets render here: inside the design-system theme, outside any animated card */}
+      <div id="sheet-root" />
     </div>
   );
 }

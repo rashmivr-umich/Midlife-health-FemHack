@@ -1,15 +1,20 @@
-// "About you" on her Profile: what she's told Sol about herself. Every item is editable inline
-// (one open at a time); anything she hasn't shared reads "Not shared". Edits are saved on the
-// device (lib/profileEdits.ts) and flow into the doctor summary. Nothing is inferred.
+// "About you" on her Profile, as four section cards: Basics, Health history, Medications &
+// supplements, Goals. Each has one pencil; tapping a row or the pencil opens editing.
+// Hierarchy: section heading > item value > meta (small gray). Anything she hasn't shared reads
+// "Not shared". Edits are saved on the device (lib/profileEdits.ts) and feed the doctor summary.
+// Medications: pharmacy and provider linking aren't built; their sheets say so in one line.
 import { useState, type ReactNode } from 'react';
 import { Button } from '@coinbase/cds-web/buttons/Button';
+import { IconButton } from '@coinbase/cds-web/buttons/IconButton';
 import { TextInput } from '@coinbase/cds-web/controls/TextInput';
 import { Icon } from '@coinbase/cds-web/icons/Icon';
 import { HStack, VStack } from '@coinbase/cds-web/layout';
+import { Pressable } from '@coinbase/cds-web/system/Pressable';
 import { Text } from '@coinbase/cds-web/typography/Text';
 import { ethnicityNote, ethnicityOptions, ethnicityWords, NOT_SHARED, PREFER_NOT } from '../config/profile';
 import type { Profile } from '../data/types';
 import { editProfile } from '../lib/profileEdits';
+import { Sheet } from './Sheet';
 
 type Med = Profile['medications'][number];
 
@@ -33,7 +38,30 @@ function surgeryWords(s: Profile['surgery']) {
   return parts.length ? parts.join('; ') : 'None';
 }
 
-const medLine = (m: Med) => [m.name, m.dose, m.started ? `since ${monthYear(m.started)}` : null].filter(Boolean).join(' · ');
+const medMeta = (m: Med) => [m.dose, m.started ? `since ${monthYear(m.started)}` : null].filter(Boolean).join(' · ');
+const sourceWords = (m: Med) => (m.source === 'pharmacy' ? 'From pharmacy' : 'You added');
+
+// ---- Building blocks ----------------------------------------------------------
+
+/** A section card: heading (+ optional subtitle) and one pencil. */
+function Section({ id, title, subtitle, pencilLabel, onPencil, children }: { id: string; title: string; subtitle?: string; pencilLabel: string; onPencil: () => void; children: ReactNode }) {
+  return (
+    <VStack as="section" aria-labelledby={id} background="bg" borderRadius={600} paddingX={3} paddingTop={2} paddingBottom={2} gap={1}>
+      <HStack justifyContent="space-between" alignItems="center" gap={1}>
+        <VStack gap={0}>
+          <Text as="h3" font="title3" id={id}>{title}</Text>
+          {subtitle && <Text font="label2" color="fgMuted">{subtitle}</Text>}
+        </VStack>
+        <IconButton name="pencil" variant="secondary" compact accessibilityLabel={pencilLabel} onClick={onPencil} />
+      </HStack>
+      {children}
+    </VStack>
+  );
+}
+
+const Muted = ({ children }: { children: string }) => (
+  <Text font="body" color="fgMuted" style={{ fontStyle: 'italic' }}>{children}</Text>
+);
 
 /** Chips for a single choice. */
 function Chips<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T | null; onChange: (v: T) => void }) {
@@ -48,8 +76,8 @@ function Chips<T extends string>({ label, options, value, onChange }: { label: s
   );
 }
 
-/** A list she can add to and remove from (health history, goals). */
-function ListEditor({ label, items, onChange, placeholder }: { label: string; items: string[]; onChange: (xs: string[]) => void; placeholder: string }) {
+/** Add to and remove from a list (health history, goals). */
+function ListEditor({ label, items, onChange, placeholder, onDone }: { label: string; items: string[]; onChange: (xs: string[]) => void; placeholder: string; onDone: () => void }) {
   const [draft, setDraft] = useState('');
   const add = () => {
     if (!draft.trim()) return;
@@ -72,55 +100,16 @@ function ListEditor({ label, items, onChange, placeholder }: { label: string; it
         </div>
         <Button variant="secondary" compact onClick={add} disabled={!draft.trim()}>Add</Button>
       </HStack>
+      <Button variant="primary" compact onClick={onDone}>Done</Button>
     </VStack>
   );
 }
 
-function MedsEditor({ meds }: { meds: Med[] }) {
-  const [name, setName] = useState('');
-  const [kind, setKind] = useState<Med['kind']>('medication');
-  const [dose, setDose] = useState('');
-  const [started, setStarted] = useState('');
-  const add = () => {
-    if (!name.trim()) return;
-    editProfile({ medications: [...meds, { name: name.trim(), kind, dose: dose.trim() || null, started: started || null }] });
-    setName('');
-    setDose('');
-    setStarted('');
-  };
-  return (
-    <VStack gap={1.5}>
-      {meds.map((m) => (
-        <HStack key={m.name} gap={1} alignItems="center" justifyContent="space-between">
-          <Text font="body">{medLine(m)}</Text>
-          <button type="button" className="icon-link" aria-label={`Remove ${m.name}`} onClick={() => editProfile({ medications: meds.filter((x) => x !== m) })}>
-            <Icon name="close" size="xs" color="fgMuted" />
-          </button>
-        </HStack>
-      ))}
-      <VStack gap={1} paddingTop={0.5}>
-        <TextInput label="Name" placeholder="e.g. Vitamin D" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} compact />
-        <Chips
-          label="Kind"
-          options={[
-            { value: 'medication', label: 'Medication' },
-            { value: 'supplement', label: 'Supplement' },
-          ]}
-          value={kind}
-          onChange={setKind}
-        />
-        <TextInput label="Dose (optional)" placeholder="e.g. 10 mg daily" value={dose} onChange={(e) => setDose(e.target.value)} maxLength={60} compact />
-        <label className="field">
-          <Text font="label1">Started (optional)</Text>
-          <input type="date" value={started} onChange={(e) => setStarted(e.target.value)} />
-        </label>
-        <Button variant="secondary" compact onClick={add} disabled={!name.trim()}>Add</Button>
-      </VStack>
-    </VStack>
-  );
-}
+// ---- Basics ---------------------------------------------------------------------
 
-function YearEditor({ year, onDone }: { year: number; onDone: () => void }) {
+type BasicKey = 'age' | 'periods' | 'bc' | 'surgery' | 'ethnicity';
+
+function YearEditor({ year }: { year: number }) {
   const [v, setV] = useState(String(year));
   const n = Number(v);
   const now = new Date().getFullYear();
@@ -130,38 +119,26 @@ function YearEditor({ year, onDone }: { year: number; onDone: () => void }) {
       <div style={{ flex: 1 }}>
         <TextInput label="Birth year" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 4))} compact />
       </div>
-      <Button
-        variant="primary"
-        compact
-        disabled={!ok}
-        onClick={() => {
-          editProfile({ birth_year: n });
-          onDone();
-        }}
-      >
-        Save
-      </Button>
+      <Button variant="secondary" compact disabled={!ok || n === year} onClick={() => editProfile({ birth_year: n })}>Save</Button>
     </HStack>
   );
 }
 
 function SurgeryEditor({ s }: { s: Profile['surgery'] }) {
   const [other, setOther] = useState(s.other ?? '');
-  const set = (patch: Partial<Profile['surgery']>) => editProfile({ surgery: { ...s, ...patch } });
+  const set = (patch: Partial<Profile['surgery']>) =>
+    editProfile({ surgery: { hysterectomy: s.hysterectomy ?? false, ovaries_removed: s.ovaries_removed ?? false, other: s.other, ...patch } });
+  const none = s.hysterectomy === false && s.ovaries_removed === false && !s.other;
   return (
     <VStack gap={1}>
       <HStack gap={0.5} flexWrap="wrap">
-        <button type="button" className="day-chip chip-wide" aria-pressed={!!s.hysterectomy} data-on={!!s.hysterectomy} onClick={() => set({ hysterectomy: !s.hysterectomy, ovaries_removed: s.ovaries_removed ?? false })}>
-          Hysterectomy
-        </button>
-        <button type="button" className="day-chip chip-wide" aria-pressed={!!s.ovaries_removed} data-on={!!s.ovaries_removed} onClick={() => set({ ovaries_removed: !s.ovaries_removed, hysterectomy: s.hysterectomy ?? false })}>
-          Ovaries removed
-        </button>
+        <button type="button" className="day-chip chip-wide" aria-pressed={!!s.hysterectomy} data-on={!!s.hysterectomy} onClick={() => set({ hysterectomy: !s.hysterectomy })}>Hysterectomy</button>
+        <button type="button" className="day-chip chip-wide" aria-pressed={!!s.ovaries_removed} data-on={!!s.ovaries_removed} onClick={() => set({ ovaries_removed: !s.ovaries_removed })}>Ovaries removed</button>
         <button
           type="button"
           className="day-chip chip-wide"
-          aria-pressed={s.hysterectomy === false && s.ovaries_removed === false && !s.other}
-          data-on={s.hysterectomy === false && s.ovaries_removed === false && !s.other}
+          aria-pressed={none}
+          data-on={none}
           onClick={() => {
             setOther('');
             set({ hysterectomy: false, ovaries_removed: false, other: null });
@@ -174,9 +151,7 @@ function SurgeryEditor({ s }: { s: Profile['surgery'] }) {
         <div style={{ flex: 1 }}>
           <TextInput label="Other surgery (optional)" value={other} onChange={(e) => setOther(e.target.value)} maxLength={80} compact />
         </div>
-        <Button variant="secondary" compact onClick={() => set({ other: other.trim() || null, hysterectomy: s.hysterectomy ?? false, ovaries_removed: s.ovaries_removed ?? false })}>
-          Save
-        </Button>
+        <Button variant="secondary" compact onClick={() => set({ other: other.trim() || null })}>Save</Button>
       </HStack>
     </VStack>
   );
@@ -184,7 +159,6 @@ function SurgeryEditor({ s }: { s: Profile['surgery'] }) {
 
 function BirthControlEditor({ b }: { b: Profile['birth_control'] }) {
   const [method, setMethod] = useState(b.method ?? '');
-  const choice = b.hormonal === null ? null : b.hormonal ? 'yes' : 'no';
   return (
     <VStack gap={1}>
       <Chips
@@ -193,7 +167,7 @@ function BirthControlEditor({ b }: { b: Profile['birth_control'] }) {
           { value: 'yes', label: 'Yes' },
           { value: 'no', label: 'No' },
         ]}
-        value={choice}
+        value={b.hormonal === null ? null : b.hormonal ? 'yes' : 'no'}
         onChange={(v) => editProfile({ birth_control: { hormonal: v === 'yes', method: v === 'yes' ? b.method : null } })}
       />
       {b.hormonal && (
@@ -208,95 +182,205 @@ function BirthControlEditor({ b }: { b: Profile['birth_control'] }) {
   );
 }
 
-/** One item: label, value, Edit; the editor opens below it. */
-function Item({ label, value, open, onToggle, children, note }: { label: string; value: ReactNode; open: boolean; onToggle: () => void; children: ReactNode; note?: string }) {
+/** One Basics row: small gray label, value beside it; tap to edit just this item. */
+function BasicRow({ label, value, note, editing, onTap, editor }: { label: string; value: string; note?: string; editing: boolean; onTap: () => void; editor: ReactNode }) {
   const missing = value === NOT_SHARED;
   return (
-    <VStack gap={1} paddingY={1.5} className="about-item">
-      <HStack gap={1.5} alignItems="flex-start" justifyContent="space-between">
-        <VStack gap={0.25} style={{ flex: 1, minWidth: 0 }}>
+    <VStack gap={1} className="about-item">
+      <Pressable onClick={onTap} background="bg" style={{ width: '100%' }} aria-expanded={editing} aria-label={`${label}: ${value}. Edit.`}>
+        <div className="basic-row">
           <Text font="label2" color="fgMuted">{label}</Text>
-          {typeof value === 'string' ? (
-            <Text font="body" color={missing ? 'fgMuted' : 'fg'} style={missing ? { fontStyle: 'italic' } : undefined}>{value}</Text>
-          ) : (
-            value
-          )}
-          {note && <Text font="label2" color="fgMuted">{note}</Text>}
-        </VStack>
-        <button type="button" className="link-button" aria-expanded={open} aria-label={`${open ? 'Done editing' : 'Edit'} ${label.toLowerCase()}`} onClick={onToggle}>
-          {open ? 'Done' : 'Edit'}
-        </button>
-      </HStack>
-      {open && (
-        <VStack gap={1} paddingTop={0.5}>
-          {children}
-        </VStack>
-      )}
+          <Text font="body" color={missing ? 'fgMuted' : 'fg'} style={missing ? { fontStyle: 'italic', textAlign: 'left' } : { textAlign: 'left' }}>{value}</Text>
+          {note && <Text font="label2" color="fgMuted" style={{ textAlign: 'left', gridColumn: '1 / -1' }}>{note}</Text>}
+        </div>
+      </Pressable>
+      {editing && <div style={{ paddingBottom: 12 }}>{editor}</div>}
     </VStack>
   );
 }
 
-function Lines({ items }: { items: string[] }) {
-  if (!items.length) return <Text font="body" color="fgMuted" style={{ fontStyle: 'italic' }}>{NOT_SHARED}</Text>;
+function Basics({ p }: { p: Profile }) {
+  const [editing, setEditing] = useState<BasicKey | 'all' | null>(null);
+  const isOpen = (k: BasicKey) => editing === 'all' || editing === k;
+  const tap = (k: BasicKey) => () => setEditing((e) => (e === k ? null : k));
+  const age = new Date().getFullYear() - p.birth_year;
   return (
-    <VStack gap={0.25}>
-      {items.map((x) => (
-        <Text key={x} font="body">{x}</Text>
-      ))}
+    <Section id="about-basics" title="Basics" pencilLabel="Edit basics" onPencil={() => setEditing((e) => (e === 'all' ? null : 'all'))}>
+      <BasicRow label="Age" value={`About ${age} (born ${p.birth_year})`} editing={isOpen('age')} onTap={tap('age')} editor={<YearEditor year={p.birth_year} />} />
+      <BasicRow
+        label="Periods"
+        value={periodWords[p.period_status]}
+        editing={isOpen('periods')}
+        onTap={tap('periods')}
+        editor={
+          <Chips
+            label="Periods"
+            options={(Object.keys(periodWords) as Profile['period_status'][]).map((k) => ({ value: k, label: periodWords[k] }))}
+            value={p.period_status}
+            onChange={(v) => editProfile({ period_status: v })}
+          />
+        }
+      />
+      <BasicRow label="Hormonal birth control" value={birthControlWords(p.birth_control)} editing={isOpen('bc')} onTap={tap('bc')} editor={<BirthControlEditor b={p.birth_control} />} />
+      <BasicRow label="Relevant surgery" value={surgeryWords(p.surgery)} editing={isOpen('surgery')} onTap={tap('surgery')} editor={<SurgeryEditor s={p.surgery} />} />
+      <BasicRow
+        label="Ethnicity (optional)"
+        value={ethnicityWords(p.ethnicity)}
+        note={ethnicityNote}
+        editing={isOpen('ethnicity')}
+        onTap={tap('ethnicity')}
+        editor={
+          <Chips
+            label="Ethnicity"
+            options={[...ethnicityOptions.map((o) => ({ value: o, label: o })), { value: PREFER_NOT, label: 'Prefer not to say' }]}
+            value={p.ethnicity ?? null}
+            onChange={(v) => editProfile({ ethnicity: v })}
+          />
+        }
+      />
+      {editing !== null && (
+        <Button variant="primary" compact onClick={() => setEditing(null)}>Done</Button>
+      )}
+    </Section>
+  );
+}
+
+// ---- Lists: health history, goals -------------------------------------------------
+
+function ListSection({ id, title, items, onChange, placeholder }: { id: string; title: string; items: string[]; onChange: (xs: string[]) => void; placeholder: string }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <Section id={id} title={title} pencilLabel={`Edit ${title.toLowerCase()}`} onPencil={() => setEditing((e) => !e)}>
+      {editing ? (
+        <ListEditor label={title} items={items} onChange={onChange} placeholder={placeholder} onDone={() => setEditing(false)} />
+      ) : (
+        <Pressable onClick={() => setEditing(true)} background="bg" style={{ width: '100%' }} aria-label={`${title}: ${items.join(', ') || NOT_SHARED}. Edit.`}>
+          <VStack gap={0.5} alignItems="flex-start" paddingY={0.5}>
+            {items.length ? items.map((x) => <Text key={x} font="body" style={{ textAlign: 'left' }}>{x}</Text>) : <Muted>{NOT_SHARED}</Muted>}
+          </VStack>
+        </Pressable>
+      )}
+    </Section>
+  );
+}
+
+// ---- Medications & supplements -----------------------------------------------------
+
+function AddMedForm({ meds, onAdded }: { meds: Med[]; onAdded: () => void }) {
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<Med['kind']>('medication');
+  const [dose, setDose] = useState('');
+  const [started, setStarted] = useState('');
+  return (
+    <VStack gap={1.5}>
+      <TextInput label="Name" placeholder="e.g. Vitamin D" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} compact />
+      <Chips
+        label="Kind"
+        options={[
+          { value: 'medication', label: 'Medication' },
+          { value: 'supplement', label: 'Supplement' },
+        ]}
+        value={kind}
+        onChange={setKind}
+      />
+      <TextInput label="Dose (optional)" placeholder="e.g. 10 mg daily" value={dose} onChange={(e) => setDose(e.target.value)} maxLength={60} compact />
+      <label className="field">
+        <Text font="label1">Start date (optional)</Text>
+        <input type="date" value={started} onChange={(e) => setStarted(e.target.value)} />
+      </label>
+      <Button
+        variant="primary"
+        block
+        disabled={!name.trim()}
+        onClick={() => {
+          editProfile({ medications: [...meds, { name: name.trim(), kind, dose: dose.trim() || null, started: started || null, source: 'you' }] });
+          onAdded();
+        }}
+      >
+        Add
+      </Button>
     </VStack>
   );
 }
+
+type MedSheet = { kind: 'options' } | { kind: 'add' } | { kind: 'later'; title: string; line: string } | { kind: 'item'; med: Med } | null;
+
+function Medications({ meds }: { meds: Med[] }) {
+  const [sheet, setSheet] = useState<MedSheet>(null);
+  const close = () => setSheet(null);
+  return (
+    <Section id="about-meds" title="Medications & supplements" subtitle="Synced from your pharmacy" pencilLabel="Add or link medications" onPencil={() => setSheet({ kind: 'options' })}>
+      {meds.length ? (
+        <VStack as="ul" gap={0} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          {meds.map((m) => (
+            <li key={m.name} className="about-item">
+              <Pressable onClick={() => setSheet({ kind: 'item', med: m })} background="bg" style={{ width: '100%' }} aria-label={[m.name, medMeta(m), sourceWords(m)].filter(Boolean).join('. ')}>
+                <VStack gap={0.25} alignItems="stretch" paddingY={1.5} width="100%">
+                  <HStack gap={1} alignItems="baseline" justifyContent="space-between">
+                    <Text font="headline" style={{ textAlign: 'left' }}>{m.name}</Text>
+                    <Text font="legal" color="fgMuted" style={{ whiteSpace: 'nowrap' }}>{sourceWords(m)}</Text>
+                  </HStack>
+                  {medMeta(m) && <Text font="label2" color="fgMuted" style={{ textAlign: 'left' }}>{medMeta(m)}</Text>}
+                </VStack>
+              </Pressable>
+            </li>
+          ))}
+        </VStack>
+      ) : (
+        <Muted>{NOT_SHARED}</Muted>
+      )}
+
+      {sheet?.kind === 'options' && (
+        <Sheet title="Add medications" onClose={close}>
+          <VStack gap={1}>
+            <Button variant="primary" block onClick={() => setSheet({ kind: 'add' })}>Add manually</Button>
+            <Button variant="secondary" block onClick={() => setSheet({ kind: 'later', title: 'Link a pharmacy', line: 'Pharmacy linking is on its way.' })}>Link a pharmacy</Button>
+            <Button variant="secondary" block onClick={() => setSheet({ kind: 'later', title: 'Link your provider', line: 'Linking your provider is on its way.' })}>Link your provider</Button>
+          </VStack>
+        </Sheet>
+      )}
+      {sheet?.kind === 'add' && (
+        <Sheet title="Add manually" onClose={close} closeLabel="Cancel">
+          <AddMedForm meds={meds} onAdded={close} />
+        </Sheet>
+      )}
+      {sheet?.kind === 'later' && (
+        <Sheet title={sheet.title} onClose={close}>
+          <Text font="body" color="fgMuted">{sheet.line}</Text>
+        </Sheet>
+      )}
+      {sheet?.kind === 'item' && (
+        <Sheet title={sheet.med.name} onClose={close}>
+          <VStack gap={0.5}>
+            {medMeta(sheet.med) && <Text font="body">{medMeta(sheet.med)}</Text>}
+            <Text font="label2" color="fgMuted">{`${sheet.med.kind === 'supplement' ? 'Supplement' : 'Medication'} · ${sourceWords(sheet.med)}`}</Text>
+          </VStack>
+          <Button
+            variant="secondary"
+            block
+            onClick={() => {
+              editProfile({ medications: meds.filter((x) => x !== sheet.med) });
+              close();
+            }}
+          >
+            Remove from my list
+          </Button>
+        </Sheet>
+      )}
+    </Section>
+  );
+}
+
+// ---- About you ----------------------------------------------------------------------
 
 export function AboutYou({ profile: p }: { profile: Profile }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const toggle = (k: string) => () => setOpen((o) => (o === k ? null : k));
-  const age = new Date().getFullYear() - p.birth_year;
-
   return (
-    <VStack as="section" aria-labelledby="about-title" background="bg" borderRadius={600} paddingX={3} paddingY={2}>
-      <Text as="h2" font="title3" id="about-title">About you</Text>
-
-      <Item label="Age" value={`About ${age} (born ${p.birth_year})`} open={open === 'age'} onToggle={toggle('age')}>
-        <YearEditor year={p.birth_year} onDone={() => setOpen(null)} />
-      </Item>
-
-      <Item label="Periods" value={periodWords[p.period_status]} open={open === 'periods'} onToggle={toggle('periods')}>
-        <Chips
-          label="Periods"
-          options={(Object.keys(periodWords) as Profile['period_status'][]).map((k) => ({ value: k, label: periodWords[k] }))}
-          value={p.period_status}
-          onChange={(v) => editProfile({ period_status: v })}
-        />
-      </Item>
-
-      <Item label="Hormonal birth control" value={birthControlWords(p.birth_control)} open={open === 'bc'} onToggle={toggle('bc')}>
-        <BirthControlEditor b={p.birth_control} />
-      </Item>
-
-      <Item label="Relevant surgery" value={surgeryWords(p.surgery)} open={open === 'surgery'} onToggle={toggle('surgery')}>
-        <SurgeryEditor s={p.surgery} />
-      </Item>
-
-      <Item label="Health history" value={<Lines items={p.health_history} />} open={open === 'history'} onToggle={toggle('history')}>
-        <ListEditor label="Health history" items={p.health_history} onChange={(xs) => editProfile({ health_history: xs })} placeholder="e.g. Migraines" />
-      </Item>
-
-      <Item label="Medications and supplements" value={<Lines items={p.medications.map(medLine)} />} open={open === 'meds'} onToggle={toggle('meds')}>
-        <MedsEditor meds={p.medications} />
-      </Item>
-
-      <Item label="Goals" value={<Lines items={p.goals} />} open={open === 'goals'} onToggle={toggle('goals')}>
-        <ListEditor label="Goals" items={p.goals} onChange={(xs) => editProfile({ goals: xs })} placeholder="e.g. Sleep through the night" />
-      </Item>
-
-      <Item label="Ethnicity (optional)" value={ethnicityWords(p.ethnicity)} open={open === 'ethnicity'} onToggle={toggle('ethnicity')} note={ethnicityNote}>
-        <Chips
-          label="Ethnicity"
-          options={[...ethnicityOptions.map((o) => ({ value: o, label: o })), { value: PREFER_NOT, label: 'Prefer not to say' }]}
-          value={p.ethnicity ?? null}
-          onChange={(v) => editProfile({ ethnicity: v })}
-        />
-      </Item>
+    <VStack gap={2} aria-labelledby="about-title" as="section">
+      <Text as="h2" font="title2" id="about-title">About you</Text>
+      <Basics p={p} />
+      <ListSection id="about-history" title="Health history" items={p.health_history} onChange={(xs) => editProfile({ health_history: xs })} placeholder="e.g. Migraines" />
+      <Medications meds={p.medications} />
+      <ListSection id="about-goals" title="Goals" items={p.goals} onChange={(xs) => editProfile({ goals: xs })} placeholder="e.g. Sleep through the night" />
     </VStack>
   );
 }

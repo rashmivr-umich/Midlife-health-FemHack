@@ -62,7 +62,14 @@ export type Profile = {
   birth_control: { hormonal: boolean | null; method: string | null };
   surgery: { hysterectomy: boolean | null; ovaries_removed: boolean | null; other: string | null };
   health_history: string[];
-  medications: { name: string; kind: 'medication' | 'supplement'; dose: string | null; started: string | null }[];
+  medications: {
+    name: string;
+    kind: 'medication' | 'supplement';
+    dose: string | null;
+    started: string | null;
+    /** Where it came from: synced from her pharmacy (mock) or added by her. */
+    source?: 'pharmacy' | 'you';
+  }[];
   goals: string[];
   /** Optional, her own choice from config/profile.ts, or 'prefer_not'. null = not answered. */
   ethnicity?: string | null;
