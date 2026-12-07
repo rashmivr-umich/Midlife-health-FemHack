@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "check:data": "node scripts/check-data.mjs"
+    "check:data": "node scripts/check-data.mjs",
+    "check:adapter": "node scripts/check-adapter.ts"
   },
   "dependencies": {
     "@coinbase/cds-common": "^9.30.1",

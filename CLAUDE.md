@@ -288,6 +288,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 6 | Supporter features stay on mock data | Their backend has no supporter endpoints yet |
 | Dec 6 | Live voice reaches her backend through a dev-only bridge in the Vite dev server (server-side sign-in of the made-up demo patient) | No keys or passwords in the browser; no CORS changes on her side |
 | Dec 6 | Ratings for live check-ins: tap fallback (`tapped`) for now; use her inferred 0–4 (`inferred`) if `/finish` adds it | No invented values; Trends still gets points |
+| Dec 7 | Adapter topic mapping: her category + label → F1–F6 by a fixed word table (sweats → F1 even under sleep; mood → F3; cognition → F4); anything else is kept out, not forced; every data point needs her exact quote | Predictable and honest; wrong guesses would show up on Trends [needs clinician check of the word table] |
+| Dec 7 | Live ratings: her backend's 0–4 if sent, or a number she says (0–10 → 0–4), both `inferred`; "not a problem" = 0; otherwise she taps. D1 areas only where her quoted words name the area | No invented ratings or areas |
 
 ## 12. Open questions
 
@@ -297,7 +299,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - [ ] Is there a medications screen in the MVP?
 - [ ] Health app integrations: assumed out of scope. Confirm.
 - [ ] Snehal: Sol's opening line says "I'm the HerCircle AI companion"; change the name to Sol in her prompts?
-- [ ] Snehal: can `/finish` infer a 0–4 rating from her words? (Today `severity` is set only when she says a number.)
+- [ ] Snehal: can `/finish` infer a 0–4 rating from her words? (Today `severity` is set only when she says a number.) If yes, add it as `bother` on each observation; the adapter already reads it.
+- [ ] Trends assumes one check-in a week; a live check-in a few days after the last mock one shows as its own point. OK for the demo?
 - [ ] Which AI model does the agent use? Snehal's backend calls **Groq** (Whisper, GPT-OSS 120B, Orpheus), not Grok. Confirm, and whether `CONCENTRATE_API_KEY` stays
 - [ ] Clinician: confirm the doctor-suggestion trigger and wording in `insightRules.ts`
 - [ ] Engineer: confirm the agent's output matches `frontend/src/data/types.ts` (new: `duration_sec`, `D1.evidence`, `D1.areas`; every evidence quote must sit inside one of her transcript lines)
@@ -316,8 +319,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now:** Live voice step 1 done on `live-voice`: a real conversation runs end to end through our dev bridge; waiting for Rashmi's OK to start step 2 (adapter + history merge). Phase 2 steps 1–3 done on `front-end-ui` (not pushed).
-**Next:** 1) Live voice: test a turn, then adapter + history merge, live check-in screen, recorded replay 2) Phase 2: Noticed inbox, Profile dot, Home card, SMS thread 3) `#/demo` side-by-side view
+**Now:** Live voice steps 1–2 done on `live-voice` (bridge, adapter, live check-ins in Maya's history); waiting for Rashmi's OK to start step 3 (live check-in screen). Phase 2 steps 1–3 done on `front-end-ui` (not pushed).
+**Next:** 1) Live voice: live check-in screen (with tap-to-rate), then recorded replay + hidden switch 2) Phase 2: Noticed inbox, Profile dot, Home card, SMS thread 3) `#/demo` side-by-side view
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
@@ -331,6 +334,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 6, ~11:15pm:** Phase 2 step 3: supporter page at `#/support/:id` (own layout, no tabs). Invite landing ("Maya invited you…", what you'll / won't see, "Join Maya's circle"); Dashboard level shows topic names with levels and changes in words plus small lines, no quotes; Overview shows one line ("A rough week for sleep."), ideas, "Ask Maya" starters and a Learn card; "Noticed something?" box when allowed; paused and inactive-link states. Her "Preview what Sam sees" renders the same view (note box disabled). Everything a supporter sees is built in `frontend/src/lib/supportView.ts`; F6 is never included.
 - **Dec 6, ~11:45pm:** Live voice step 1 (branch `live-voice`): Snehal's backend checked out at `../hercircle-backend` (git worktree, Python venv, shares our `.env`). Dev-only bridge `frontend/dev/voiceProxy.ts` signs in the demo patient server-side and forwards only check-in calls; `/api/sol/status` lists missing env names. Run steps in `docs/live-voice.md`. TTS stays off while testing. Ratings: tap fallback for now; if Snehal's `/finish` infers 0–4, use it as `inferred`.
 - **Dec 7, ~12:15am:** Live voice step 1 verified with real calls through our bridge (made-up content): demo sign-in and consents, Sol's opening, a typed turn, a spoken clip transcribed word for word, and `/finish` extracting five data points with exact quotes (night sweats, sleep, brain fog, irritability, knee aches). All `severity` values were null, as expected. Test draft discarded. Her backend needs `pip install -r backend/requirements.txt` (adds PyYAML).
+- **Dec 7, ~1am:** Live voice step 2: adapter `frontend/src/services/voiceAdapter.ts` (their check-in → our `CheckIn`; types in `voiceTypes.ts`), live check-ins saved in the browser (`lib/liveCheckIns.ts`, key `sol.checkins.live.v1`) and merged into `getHealthHistory()`. Real backend output saved as `src/data/fixtures/voice-finish-sample.json`; `npm run check:adapter` checks it plus edge cases against the same rules as `check:data`. Checked in the browser: the adapted sample appears in Check-ins, its detail, Trends and Home.
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
 
 ---

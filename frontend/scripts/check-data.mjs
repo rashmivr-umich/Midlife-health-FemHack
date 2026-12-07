@@ -5,18 +5,15 @@
 // - bother ratings are 0–4 and have a source; present/bother agree
 // - check-ins are in date order
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const file = new URL('../src/data/maya.json', import.meta.url);
-const data = JSON.parse(readFileSync(file, 'utf8'));
-const problems = [];
 const TOPICS = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6'];
 const AREAS = ['work', 'family', 'social', 'exercise', 'home'];
 
-let lastDate = '';
-for (const c of data.check_ins) {
+/** Problems with one check-in (also used by check-adapter.ts for live check-ins). */
+export function checkCheckIn(c) {
+  const problems = [];
   const at = (msg) => problems.push(`${c.id}: ${msg}`);
-  if (c.date <= lastDate) at('dates are not in order');
-  lastDate = c.date;
 
   const userLines = c.transcript.filter((t) => t.speaker === 'user').map((t) => t.text);
   const herLines = userLines.join(' ');
@@ -45,10 +42,25 @@ for (const c of data.check_ins) {
     if (c.D1.source === 'inferred' && c.D1.evidence.length === 0) at('D1 inferred but has no evidence');
   }
   if (![null, 'yes', 'no', 'not_sure'].includes(c.F7.value)) at('F7 value invalid');
+  return problems;
 }
 
-if (problems.length) {
-  console.error(`Data check failed (${problems.length}):\n- ` + problems.join('\n- '));
-  process.exit(1);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const data = JSON.parse(readFileSync(new URL('../src/data/maya.json', import.meta.url), 'utf8'));
+  const problems = [];
+  let lastDate = '';
+  for (const c of data.check_ins) {
+    if (c.date <= lastDate) problems.push(`${c.id}: dates are not in order`);
+    lastDate = c.date;
+    problems.push(...checkCheckIn(c));
+  }
+  report(problems, `${data.check_ins.length} check-ins`);
 }
-console.log(`Data check passed: ${data.check_ins.length} check-ins.`);
+
+function report(problems, what) {
+  if (problems.length) {
+    console.error(`Data check failed (${problems.length}):\n- ` + problems.join('\n- '));
+    process.exit(1);
+  }
+  console.log(`Data check passed: ${what}.`);
+}
