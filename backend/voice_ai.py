@@ -12,7 +12,7 @@ from backend.voice_schemas import Reply, Extraction
 
 logger = logging.getLogger(__name__)
 URGENT = ("If you may be in immediate danger or have a serious sudden symptom, contact local emergency services now. "
-          "HerCircle is AI and is not continuously monitored.")
+          "Sol is AI and is not continuously monitored.")
 RESTRICTED = ("I can help you record what you are experiencing. For diagnosis or medication advice, talk with a "
               "qualified clinician. What would you like to note about how you feel?")
 URGENT_PATTERN = re.compile(r"\b(chest (?:pain|pressure)|can(?:not|'t) breathe|difficulty breathing|"
