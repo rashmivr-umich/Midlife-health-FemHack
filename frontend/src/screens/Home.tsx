@@ -1,7 +1,6 @@
 // Home: calm and minimal. Greeting, today's check-in, and ONE insight. Nothing else.
 import { useEffect, useState } from 'react';
 import { Button } from '@coinbase/cds-web/buttons/Button';
-import { VStack } from '@coinbase/cds-web/layout';
 import { InvertedThemeProvider } from '@coinbase/cds-web/system/ThemeProvider';
 import { Text } from '@coinbase/cds-web/typography/Text';
 import { Label } from '../brand/Label';
@@ -12,7 +11,12 @@ import { Waveform } from '../brand/Waveform';
 import { FadeIn } from '../components/FadeIn';
 import type { HealthHistory } from '../data/types';
 import { pickInsight, type Insight } from '../lib/insight';
+import { HStack, VStack } from '@coinbase/cds-web/layout';
+import { Pressable } from '@coinbase/cds-web/system/Pressable';
+import { Icon } from '@coinbase/cds-web/icons/Icon';
+import { Avatar } from '../components/Avatar';
 import { getHealthHistory } from '../services/health';
+import { findSupporter, pendingReports, useCircle } from '../services/partner';
 
 function greeting(now: Date) {
   const h = now.getHours();
@@ -21,8 +25,11 @@ function greeting(now: Date) {
   return 'Good evening';
 }
 
-export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNotes: () => void }) {
+export function Home({ onStart, onPrepNotes, onNoticed }: { onStart: () => void; onPrepNotes: () => void; onNoticed: () => void }) {
   const [data, setData] = useState<HealthHistory | null>(null);
+  const circle = useCircle();
+  const pending = pendingReports(circle);
+  const from = pending[0] ? (findSupporter(circle, pending[0].supporter_id)?.name ?? 'Someone') : null;
   const [snoozed, setSnoozed] = useState(false);
 
   useEffect(() => {
@@ -100,6 +107,22 @@ export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNote
           </VStack>
         </InvertedThemeProvider>
       </FadeIn>
+
+      {/* Quiet note while something from her circle waits; gone once she's handled it */}
+      {from && (
+        <FadeIn delay={0.12}>
+          <Pressable onClick={onNoticed} background="bg" borderRadius={600} style={{ width: '100%' }} aria-label={`${from} noticed something. Review.`}>
+            <HStack gap={1.5} alignItems="center" paddingX={2} paddingY={1.5} width="100%">
+              <Avatar name={from} size={32} />
+              <Text font="label1" style={{ flex: 1, textAlign: 'left' }}>
+                {pending.length > 1 ? `${from} and others noticed something` : `${from} noticed something`}
+              </Text>
+              <Text font="label1" color="fgMuted">Review</Text>
+              <Icon name="caretRight" size="xs" color="fgMuted" />
+            </HStack>
+          </Pressable>
+        </FadeIn>
+      )}
 
       {insight && (
         <FadeIn delay={0.16}>

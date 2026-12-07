@@ -8,11 +8,12 @@ import { CircleMember } from './screens/CircleMember';
 import { Home } from './screens/Home';
 import { InviteFlow } from './screens/InviteFlow';
 import { LiveCheckIn } from './screens/LiveCheckIn';
-import { Placeholder } from './screens/Placeholder';
+import { Noticed } from './screens/Noticed';
 import { PrepNotes } from './screens/PrepNotes';
 import { Profile } from './screens/Profile';
 import { SupportPreview } from './screens/SupportPreview';
 import { SupporterApp } from './screens/support/SupporterApp';
+import { SupporterSms } from './screens/support/SupporterSms';
 import { Trends } from './screens/Trends';
 
 const tabs: Tab[] = ['home', 'trends', 'checkins', 'profile'];
@@ -45,6 +46,7 @@ export default function App() {
   const tab = (tabs.includes(first as Tab) ? first : 'home') as Tab;
 
   // Supporter page, opened by the invite link: its own layout, none of her tabs
+  if (first === 'support' && second && third === 'sms') return <SupporterSms id={second} />;
   if (first === 'support' && second) return <SupporterApp id={second} />;
 
   // Detail screens (no tab bar)
@@ -78,11 +80,11 @@ export default function App() {
       />
     );
   else if (first === 'profile' && second === 'noticed')
-    detail = <Placeholder title="Noticed by your circle" body="Coming in a later step." onBack={back} />;
+    detail = <Noticed onBack={back} />;
 
   // Tab screens (anything else falls back to Home)
   const tabScreen: Record<Tab, () => ReactNode> = {
-    home: () => <Home onStart={() => go('start')} onPrepNotes={() => go('prep')} />,
+    home: () => <Home onStart={() => go('start')} onPrepNotes={() => go('prep')} onNoticed={() => go('profile', 'noticed')} />,
     trends: () => <Trends onPrepNotes={() => go('prep')} />,
     checkins: () => <CheckIns onOpen={(id) => go('checkin', id)} />,
     profile: () => (

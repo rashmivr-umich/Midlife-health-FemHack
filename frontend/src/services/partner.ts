@@ -111,6 +111,13 @@ export function removeSupporter(id: string) {
 export const pendingReports = (s: CircleState) =>
   s.reports.filter((r) => r.status === 'pending' && findSupporter(s, r.supporter_id)?.status === 'connected');
 
+/** Reports she added to her check-ins, newest first, with who sent them. Shown as theirs, never as her words. */
+export const approvedReports = (s: CircleState) =>
+  s.reports
+    .filter((r) => r.status === 'approved')
+    .map((r) => ({ ...r, from: findSupporter(s, r.supporter_id)?.name ?? 'Someone in your circle' }))
+    .sort((a, b) => b.received_at.localeCompare(a.received_at));
+
 /** She approves or dismisses a report. Real API: PATCH /support/reports/:id (needed). */
 export function reviewReport(id: string, status: 'approved' | 'dismissed') {
   const s = read();

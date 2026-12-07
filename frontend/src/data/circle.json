@@ -7,6 +7,6 @@
     { "id": "sup_jordan", "name": "Jordan", "relationship": "Friend", "level": "overview", "status": "pending", "channel": "link", "can_report": false, "paused": false, "invited_at": "2026-12-05", "connected_at": null }
   ],
   "reports": [
-    { "id": "rep_001", "supporter_id": "sup_sam", "text": "She seemed exhausted this week", "received_at": "2026-12-05", "via": "sms", "status": "pending", "reviewed_at": null }
+    { "id": "rep_001", "supporter_id": "sup_sam", "text": "She was up a couple of nights around 3am and seemed wiped out the next day", "received_at": "2026-12-01", "via": "sms", "status": "pending", "reviewed_at": null }
   ]
 }

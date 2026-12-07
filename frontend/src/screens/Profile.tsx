@@ -11,6 +11,7 @@ import { StatusPill } from '../components/StatusPill';
 import { FadeIn } from '../components/FadeIn';
 import { levelName, levelShort, neverShared, statusWord } from '../lib/sharing';
 import { getHealthHistory } from '../services/health';
+import { resetDemo } from '../lib/demo';
 import { activeSupporters, findSupporter, pendingReports, useCircle } from '../services/partner';
 
 export function Profile({
@@ -23,6 +24,7 @@ export function Profile({
   onNoticed: () => void;
 }) {
   const [name, setName] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
   const circle = useCircle();
 
   useEffect(() => {
@@ -114,6 +116,24 @@ export function Profile({
           </HStack>
         </Pressable>
       </FadeIn>
+
+      {/* Demo only: back to a fresh load */}
+      <VStack gap={1} alignItems="center">
+        {confirmReset ? (
+          <VStack gap={1} background="bg" borderRadius={600} padding={2} width="100%">
+            <Text font="label1">Reset the demo?</Text>
+            <Text font="label2" color="fgMuted">
+              Clears check-ins saved on this device, doctor-notes choices and circle changes. Sam's note comes back.
+            </Text>
+            <HStack gap={1}>
+              <Button variant="primary" compact onClick={resetDemo}>Reset</Button>
+              <Button variant="secondary" compact onClick={() => setConfirmReset(false)}>Cancel</Button>
+            </HStack>
+          </VStack>
+        ) : (
+          <Button variant="tertiary" compact transparent onClick={() => setConfirmReset(true)}>Reset demo</Button>
+        )}
+      </VStack>
     </VStack>
   );
 }

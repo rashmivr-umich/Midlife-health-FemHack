@@ -49,6 +49,8 @@ export type SupportView =
       tips: string[];
       learn: { title: string; body: string } | null;
       starters: string[];
+      /** Sol's weekly text to them (SMS). Uses only what their level already shows. */
+      nudge: string;
     };
 
 const monthName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'long' });
@@ -106,6 +108,17 @@ function overviewLine(cs: CheckIn[]): string {
   return 'A fairly steady week.';
 }
 
+/** e.g. "Hi Sam, this week might be a tiring one for Maya. Anything you've noticed?" */
+function weeklyNudge(supporter: Supporter, her: string, rough: SupportArea[]): string {
+  const week =
+    rough.includes('sleep') || rough.includes('energy')
+      ? `this week might be a tiring one for ${her}.`
+      : rough.length
+        ? `this week might be a harder one for ${her}.`
+        : `just checking in about ${her}'s week.`;
+  return `Hi ${supporter.name}, ${week}${supporter.can_report ? " Anything you've noticed?" : ''}`;
+}
+
 export function buildSupportView(supporter: Supporter | null, herName: string, checkIns: CheckIn[]): SupportView {
   if (!supporter || supporter.status === 'removed') return { state: 'unavailable' };
   if (supporter.paused) return { state: 'paused', herName };
@@ -132,6 +145,7 @@ export function buildSupportView(supporter: Supporter | null, herName: string, c
     tips: [...new Set([...tips, ...generalTips])].slice(0, 3), // topped up with general ideas
     learn: supporter.level === 'overview' ? learnCard : null,
     starters: supporter.level === 'overview' ? conversationStarters : [],
+    nudge: weeklyNudge(supporter, herName, rough),
   };
 }
 
