@@ -58,6 +58,8 @@ export type Profile = {
   id: string;
   name: string;
   birth_year: number;
+  /** Optional 1–12; with it, age shows years and months. */
+  birth_month?: number | null;
   period_status: 'regular' | 'irregular' | 'stopped' | 'not_sure';
   birth_control: { hormonal: boolean | null; method: string | null };
   surgery: { hysterectomy: boolean | null; ovaries_removed: boolean | null; other: string | null };

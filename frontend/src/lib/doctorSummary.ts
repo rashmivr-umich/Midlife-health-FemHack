@@ -5,7 +5,10 @@
 import { periodNote, recentWindow, summaryGroups, summaryTopic } from '../config/doctorSummary';
 import type { Bother, CheckIn, Profile, Source } from '../data/types';
 import type { NoteTopic } from './doctorNotes';
+import { ageWords } from './age';
 import { botherWords } from './labels';
+
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 import { periodSummary, shortDate, sortByDate, type TrendCode } from './trends';
 
 export const NOT_DISCUSSED = 'Not discussed';
@@ -206,14 +209,13 @@ function factorsFrom(sorted: CheckIn[]) {
 export function buildDoctorSummary(profile: Profile, checkIns: CheckIn[], notes: NoteTopic[], today = new Date()): DoctorSummary {
   const sorted = sortByDate(checkIns);
   const codes = notes.map((n) => n.code);
-  const age = today.getFullYear() - profile.birth_year;
   const topics = codes.map((code) => topicSummary(sorted, code));
   const bc = profile.birth_control;
 
   return {
     header: {
       name: profile.name,
-      age: `About ${age} (born ${profile.birth_year})`,
+      age: `${ageWords(profile, today)} (born ${profile.birth_month ? `${monthNames[profile.birth_month - 1]} ` : ''}${profile.birth_year})`,
       prepared: today.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       range: sorted.length ? dateRange(sorted[0].date, sorted[sorted.length - 1].date) : NOT_DISCUSSED,
       checkInCount: sorted.length,

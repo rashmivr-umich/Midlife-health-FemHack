@@ -192,7 +192,8 @@ body {
   flex-direction: column;
   gap: 6px;
 }
-.field input {
+.field input,
+.field select {
   font: 16px 'DM Sans Variable', system-ui, sans-serif;
   padding: 10px 12px;
   border-radius: 12px;

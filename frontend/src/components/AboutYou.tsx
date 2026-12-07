@@ -13,6 +13,7 @@ import { Pressable } from '@coinbase/cds-web/system/Pressable';
 import { Text } from '@coinbase/cds-web/typography/Text';
 import { ethnicityNote, ethnicityOptions, ethnicityWords, NOT_SHARED, PREFER_NOT } from '../config/profile';
 import type { Profile } from '../data/types';
+import { ageWords } from '../lib/age';
 import { editProfile } from '../lib/profileEdits';
 import { Sheet } from './Sheet';
 
@@ -109,18 +110,34 @@ function ListEditor({ label, items, onChange, placeholder, onDone }: { label: st
 
 type BasicKey = 'age' | 'periods' | 'bc' | 'surgery' | 'ethnicity';
 
-function YearEditor({ year }: { year: number }) {
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function BirthEditor({ year, month }: { year: number; month: number | null }) {
   const [v, setV] = useState(String(year));
+  const [m, setM] = useState<number | null>(month);
   const n = Number(v);
   const now = new Date().getFullYear();
   const ok = Number.isInteger(n) && n >= now - 100 && n <= now - 18;
   return (
-    <HStack gap={1} alignItems="flex-end">
-      <div style={{ flex: 1 }}>
-        <TextInput label="Birth year" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 4))} compact />
-      </div>
-      <Button variant="secondary" compact disabled={!ok || n === year} onClick={() => editProfile({ birth_year: n })}>Save</Button>
-    </HStack>
+    <VStack gap={1}>
+      <HStack gap={1} alignItems="flex-end">
+        <label className="field" style={{ flex: 1 }}>
+          <Text font="label1">Birth month (optional)</Text>
+          <select value={m ?? ''} onChange={(e) => setM(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">Not shared</option>
+            {MONTHS.map((name, i) => (
+              <option key={name} value={i + 1}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <div style={{ width: 110 }}>
+          <TextInput label="Birth year" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 4))} compact />
+        </div>
+      </HStack>
+      <Button variant="secondary" compact disabled={!ok || (n === year && m === month)} onClick={() => editProfile({ birth_year: n, birth_month: m })}>
+        Save
+      </Button>
+    </VStack>
   );
 }
 
@@ -203,10 +220,9 @@ function Basics({ p }: { p: Profile }) {
   const [editing, setEditing] = useState<BasicKey | 'all' | null>(null);
   const isOpen = (k: BasicKey) => editing === 'all' || editing === k;
   const tap = (k: BasicKey) => () => setEditing((e) => (e === k ? null : k));
-  const age = new Date().getFullYear() - p.birth_year;
   return (
     <Section id="about-basics" title="Basics" pencilLabel="Edit basics" onPencil={() => setEditing((e) => (e === 'all' ? null : 'all'))}>
-      <BasicRow label="Age" value={`About ${age} (born ${p.birth_year})`} editing={isOpen('age')} onTap={tap('age')} editor={<YearEditor year={p.birth_year} />} />
+      <BasicRow label="Age" value={ageWords(p)} editing={isOpen('age')} onTap={tap('age')} editor={<BirthEditor year={p.birth_year} month={p.birth_month ?? null} />} />
       <BasicRow
         label="Periods"
         value={periodWords[p.period_status]}
