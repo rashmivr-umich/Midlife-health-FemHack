@@ -10,6 +10,10 @@ export type VoiceTurn = {
   /** Sol's reply to this turn (always one question). */
   reply: string;
   kind: 'ordinary' | 'urgent' | 'restricted';
+  /** Where the conversation is (branch sol-conversation-flow): question, break_offer, anything_else, closing, safety. */
+  step?: string;
+  /** True on Sol's closing line: the conversation is over. */
+  ends?: boolean;
 };
 
 export type VoiceCategory =

@@ -18,7 +18,7 @@ const byWords: [TopicCode, RegExp][] = [
   ['F1', /hot flash|hot flush|flush|night sweat|sweat/i],
   ['F6', /vagina|dryness|\bsex\b|libido|intercourse|bladder|urin|\bpee\b|leak/i],
   ['F2', /sleep|insomnia|waking up|wake up|woke up|awake/i],
-  ['F4', /fog|forget|memory|concentrat|focus|tired|fatigue|exhaust|energy|drained/i],
+  ['F4', /fog|forget|memory|concentrat|focus|tired|fatigue|exhaust|energy|drained|worn out|wiped out/i],
   ['F3', /mood|irritab|anxi|sad|teary|cry|depress|angry|anger|rage|panic|snap/i],
   ['F5', /ache|pain|joint|knee|headache|migraine|weight|breast|skin|hair|bloat|palpitation|dizz/i],
 ];

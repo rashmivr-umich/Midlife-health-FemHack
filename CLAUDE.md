@@ -296,6 +296,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 6, late | Live check-in is hands-free: after Sol replies (and finishes speaking, when her voice is on) the mic opens again; a long pause ends her turn | Feels like a call, not a walkie-talkie |
 | Dec 7 | Replay = one real recorded session, played hands-free; live falls back to replay when her backend is unreachable; mode switch is hidden (hold "Check-in", or `#/start/live` / `#/start/replay`), shown only by a filled (live) or hollow (replay) dot | Demo never shows an error on stage; the audience sees the same screens |
 | Dec 7 | Backend changes go on branch `sol-conversation-flow` (from Snehal's `mvp_1`), checked out at `../sol-conversation-flow` and run from there; small separate commits for her review; never merged without her. Front-end stays on `live-voice`; her backend is never copied into our branch | She owns the backend; our changes stay reviewable |
+| Dec 7 | Conversation flow: the backend's code decides the step (5 questions max, "Anything else?", warm closing, one break offer when she's tired), the model only writes follow-ups; Sol's closing turn has `ends: true` and the front-end then closes the mic and shows the review | Predictable length for the demo; tiredness is recorded, not an exit |
+| Dec 7 | Live check-in auto-scrolls to each new line; if she has scrolled up, a "New message ↓" pill instead; instant (not smooth) under reduced motion | She can reread without being yanked down |
 
 ## 12. Open questions
 
@@ -304,7 +306,17 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - [x] Front-end tooling: Vite + React + TS (Rashmi confirming with the engineer)
 - [ ] Is there a medications screen in the MVP?
 - [ ] Health app integrations: assumed out of scope. Confirm.
-- [ ] Confirm with Snehal tomorrow: change "HerCircle" to "Sol" in what Sol says: `backend/prompts/onboarding.md` line 2 (greeting: "Introduce yourself as the HerCircle AI companion"), `backend/prompts/base_system.md` line 2 ("You are HerCircle, an AI companion…"), `backend/voice_ai.py` line 15 (urgent safety message: "HerCircle is AI and is not continuously monitored."). Also ask about inferring 0–4 ratings from her words, and "snapping at my kids" being missed as a mood symptom.
+- [ ] **Confirm with Snehal tomorrow:**
+  - Review and merge branch `sol-conversation-flow` into `mvp_1` (5 small commits, her other rules untouched; `pytest backend/tests` passes, 38 tests):
+    - `backend/prompts/base_system.md` (v2): "You are Sol, an AI companion…" (was HerCircle)
+    - `backend/prompts/onboarding.md` (v3): introduces Sol, opens with one broad question ("How's this week been?")
+    - `backend/voice_ai.py`: urgent message says "Sol is AI and is not continuously monitored." (name only)
+    - `backend/conversation_flow.py` (new): code decides the step; at most `max_questions` questions (opening included), then "Anything else you'd like to add?", then "Thanks, <first name>. That's everything for today. Rest well."; tired/exhausted → offers a break once ("Sounds like you're really worn out…"); ends only on a clear stop ("let's stop", "I'm done", "wrap up", or yes to the break)
+    - `backend/conversations.py`: `reply()` runs safety first (unchanged), then the flow; each turn stores `step` and `ends` (true on Sol's closing line) so the front-end knows it's over
+    - `backend/config/ai_settings.yaml` + `backend/prompt_manager.py`: `max_questions: 5`
+    - `backend/tests/test_conversation_flow.py` (new)
+  - Can `/finish` infer a 0–4 rating from her words? (Today `severity` is set only when she says a number; if yes, add it as `bother`, our adapter already reads it.)
+  - "Snapping at my kids" was missed as a mood symptom (her `grounded()` filter drops labels that aren't word-for-word in the quote).
 - [ ] Snehal: can `/finish` infer a 0–4 rating from her words? (Today `severity` is set only when she says a number.) If yes, add it as `bother` on each observation; the adapter already reads it.
 - [ ] Snehal: her extraction drops observations whose label isn't word-for-word in the quote (`grounded()` in `voice_ai.py`): "irritable with my kids", "exhausted", "my sleep is broken" and "snapping at my kids" were all lost. Loosen it (e.g. label may be a summary, quote must be exact)?
 - [ ] Groq rate limits: TTS (Orpheus) hit "provider_limit" after 4 replies in a row; the LLM hit 1-minute limits during back-to-back turns. Check limits before the pitch.
@@ -327,8 +339,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now (Dec 7, ~3:30am):** Live voice steps 1–4 done on `live-voice` (pushed): hands-free talking, recorded replay backup + hidden live/replay switch. Rashmi testing the mic in Chrome. `main` = Phase 1 only; `front-end-ui` and `live-voice` pushed, not merged. "Noticed by your circle" is still a placeholder screen.
-**Next:** 1) Rashmi tests hands-free with the real mic (pause length, 10-second timeout) 2) Tomorrow: her OK to merge `live-voice` → `main`; turn Sol's voice on (`SPEAK_REPLIES`) and rehearse live + replay 3) Only if time: Noticed inbox (Phase 2 step 4)
+**Now (Dec 7, ~5am):** `live-voice` (front-end) and `sol-conversation-flow` (backend, from Snehal's `mvp_1`) pushed, nothing merged. Live check-in: Sol is "Sol", asks up to 5 questions, offers a break when she's tired, ends on its own and shows the review; auto-scroll with "New message ↓". Replay backup + hidden switch done. The backend runs from `../sol-conversation-flow`.
+**Next:** 1) Rashmi tests hands-free with the real mic in Chrome 2) Snehal reviews/merges `sol-conversation-flow` (list in Open questions) 3) Merge `live-voice` → `main` (her OK), turn Sol's voice on, rehearse live + replay
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
@@ -346,6 +358,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 7, ~2am:** Live voice step 3: live check-in screen at `#/start` (Start on Home), `frontend/src/screens/LiveCheckIn.tsx`. Tap to talk (stops on a pause; bars follow her voice) or type; her line appears when transcribed, then Sol's reply; "Finish" or saying "I'm done" shows what Sol picked up one by one with her quotes, optional 0–4 taps, "Save check-in" → opens the new check-in. Shared bubbles in `components/ChatBubbles.tsx`; voice client `services/voice.ts` (TTS flag `SPEAK_REPLIES`, off); recorder `lib/recorder.ts`. Tested live with her backend (typed path): turn, finish, rating, save, Check-ins update; offline message when her backend is down. Microphone not tested yet (the preview pane has none).
 - **Dec 7, ~3:30am:** Pushed `front-end-ui` and `live-voice`. Live check-in is hands-free (mic reopens after Sol; 2-second pause ends her turn; 10 seconds of silence stops listening; tap to interrupt Sol). Live voice step 4: one real session recorded from her backend (made-up script, spoken with macOS voice) in `src/data/recorded-session.json` + Sol's audio in `public/replay/` (4 of 5 lines; Groq rate-limited the last, replay skips it). Replay plays hands-free with realistic timing, then the same review and save. Hidden switch: hold "Check-in" or `#/start/live` / `#/start/replay`; falls back to replay when the backend is down. Tested in the browser: full replay → save → check-in shows today; switch to live reached her backend.
 - **Dec 7, ~4am:** Branch `sol-conversation-flow` made from Snehal's `mvp_1`, checked out at `../sol-conversation-flow` (own Python env, shares our `.env` by link), pushed (no changes yet). The backend now runs from there; the old `../hercircle-backend` copy is unused.
+- **Dec 7, ~5am:** Backend `sol-conversation-flow` (5 commits): Sol's name, 5-question structure with "Anything else?" and a warm closing, one break offer when she's tired, clear stop phrases, `ends` flag. Front-end: the live check-in ends on its own when Sol closes (mic off, review shown), and auto-scrolls with a "New message ↓" pill. Tested 3 typed live conversations (question limit; tired → keep going; tired → wrap up): all correct, "HerCircle" never said. Browser: ending → review, pill → jump to latest.
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `docs/mckinsey-reference.md`).
 
 ---

@@ -7,7 +7,7 @@
 // Runs live (Snehal's backend) or as a replay of one recorded session (services/voiceEngine.ts).
 // Hidden demo switch: press and hold "Check-in" in the header, or open #/start/live or #/start/replay.
 // Filled dot = live, hollow dot = replay.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@coinbase/cds-web/buttons/Button';
 import { IconButton } from '@coinbase/cds-web/buttons/IconButton';
 import { HStack, VStack } from '@coinbase/cds-web/layout';
@@ -129,10 +129,43 @@ export function LiveCheckIn({
     };
   }, []);
 
-  // Keep the newest line in view
+  // Auto-scroll: follow new lines while she's at the bottom. If she has scrolled up to reread,
+  // leave her there and show "New message ↓" instead. No smooth scrolling under reduced motion.
+  const atBottom = useRef(true);
+  const following = useRef(false); // our own smooth scroll is moving; ignore its scroll events
+  const [unseen, setUnseen] = useState(false);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
-  }, [row, heard, phase, reduce]);
+    const onScroll = () => {
+      const page = document.scrollingElement ?? document.documentElement;
+      const near = page.scrollHeight - page.scrollTop - window.innerHeight < 100;
+      if (following.current) {
+        if (near) following.current = false;
+        return;
+      }
+      atBottom.current = near;
+      if (near) setUnseen(false);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const toLatest = useCallback(() => {
+    const page = document.scrollingElement ?? document.documentElement;
+    atBottom.current = true;
+    setUnseen(false);
+    if (page.scrollHeight - page.scrollTop - window.innerHeight < 2) return;
+    following.current = !reduce;
+    window.scrollTo({ top: page.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+    setTimeout(() => (following.current = false), 900);
+  }, [reduce]);
+  // Lines on screen: each turn is her line (if any) + Sol's reply, plus her line waiting for a reply
+  const lineCount = (row?.turns.reduce((n, t) => n + (t.text ? 2 : 1), 0) ?? 0) + (heard ? 1 : 0);
+  useEffect(() => {
+    if (atBottom.current) toLatest();
+    else if (lineCount > 1) setUnseen(true);
+  }, [lineCount, toLatest]);
+  useEffect(() => {
+    if (atBottom.current) toLatest(); // pending dots and the review follow too, without a pill
+  }, [phase, toLatest]);
 
   /** Sol's latest line is on screen: say it (if her voice is on), then open the mic. */
   async function afterSol(next: VoiceCheckin) {
@@ -241,7 +274,8 @@ export function LiveCheckIn({
   async function submit(text: string, spoken: boolean) {
     const current = rowRef.current;
     if (!current) return;
-    if (isFinishCommand(text)) return finish();
+    // Live: her backend recognizes "I'm done" and says goodbye. Replay: no backend, so end here.
+    if (engine.current.mode === 'replay' && isFinishCommand(text)) return finish();
     setError(null);
     setHeard(text);
     setPhase('thinking');
@@ -250,6 +284,12 @@ export function LiveCheckIn({
       if (!alive.current) return;
       keep(next);
       setHeard(null);
+      if (next.turns[next.turns.length - 1]?.ends) {
+        // Sol said goodbye: no more listening; show what she picked up
+        await speak(next);
+        if (alive.current) await finish();
+        return;
+      }
       await afterSol(next);
     } catch (e) {
       setHeard(null);
@@ -396,6 +436,32 @@ export function LiveCheckIn({
 
       {/* Controls */}
       <div style={{ position: 'sticky', bottom: 0, background: colors.page, padding: '12px 16px 20px', boxShadow: '0 -1px 0 rgba(17,17,17,0.06)' }}>
+        {unseen && (
+          <button
+            type="button"
+            onClick={toLatest}
+            aria-label="New message. Jump to the latest."
+            style={{
+              position: 'absolute',
+              top: -44,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              fontFamily: fonts.sans,
+              fontSize: 13,
+              fontWeight: 500,
+              padding: '7px 14px',
+              borderRadius: 999,
+              border: 'none',
+              background: colors.ink,
+              color: colors.paper,
+              boxShadow: '0 2px 8px rgba(17,17,17,0.18)',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            New message ↓
+          </button>
+        )}
         {error && (
           <Text font="label2" role="alert" style={{ color: colors.accentText, display: 'block', marginBottom: 8 }}>
             {error}
