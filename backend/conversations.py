@@ -10,13 +10,19 @@ from backend.cartesia_voice import cartesia_response
 
 from backend.repository import APIError
 from backend.prompt_manager import checkin_lines, render_template
-from backend.voice_ai import (RESTRICTED, URGENT, answered_frequency, answered_severity, checkin_shortcut, grounded_checkin_step,
+from backend.voice_ai import (PAUSE_NO, PAUSE_YES, RESTRICTED, URGENT, answered_frequency, answered_severity, checkin_shortcut,
+                              grounded_checkin_step, IMPACT, wants_pause,
                               should_ask_frequency, supplement_symptoms,
                               completion, context_for, grounded, local_reply, speech_delivery, system_prompt)
 from backend.voice_timing import elapsed_ms, set_timing
 from backend.voice_schemas import CheckinReply, Confirmation, Extraction, Reply, TurnInput
 
 TABLE = "hercircle_checkins"
+
+
+def in_sentence(focus):
+    """'Brain fog' -> 'brain fog' inside Sol's question; leaves acronyms like 'UTI' alone."""
+    return focus[:1].lower() + focus[1:] if focus and not focus[:2].isupper() else focus
 
 
 def mount_conversations(app, settings, user, bundle, provider, limiter):
@@ -58,12 +64,22 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
         recent_replies = {turn["reply"].casefold() for turn in turns[-2:]}
         invitations = [line for line in lines["anything_else"] if line.casefold() not in recent_replies]
         invitation = choice(invitations or lines["anything_else"])
+        flow = prompt_bundle.settings.conversation
+        # Pause and continue later: offer once; yes saves what we have (review), no carries on
+        if flow.offer_pause and previous == "pause_offer":
+            if PAUSE_YES.match(text):
+                return Reply(text=choice(lines["pause_yes"]), disposition="ordinary"), "review", None, False
+            if PAUSE_NO.match(text):
+                return Reply(text=choice(lines["pause_no"]), disposition="ordinary"), "anything_else", None, False
+        if (flow.offer_pause and wants_pause(text) and previous != "pause_offer"
+                and not any(t.get("step") == "pause_offer" for t in turns)):
+            return Reply(text=choice(lines["pause_offer"]), disposition="ordinary"), "pause_offer", None, False
         shortcut = checkin_shortcut(previous, text)
-        if shortcut == "anything_else" and previous == "severity":
+        if shortcut == "anything_else" and previous == "severity" and flow.ask_frequency:
             last = turns[-1]
             focus = last.get("focus")
             if last.get("step") == "severity" and should_ask_frequency(focus, last["text"]):
-                wording = render_template(choice(lines["frequency"]), {"focus": focus})
+                wording = render_template(choice(lines["frequency"]), {"focus": in_sentence(focus)})
                 return Reply(text=wording, disposition="ordinary"), "frequency", focus, False
         if shortcut:
             return Reply(text=invitation if shortcut == "anything_else" else choice(lines[shortcut]),
@@ -84,8 +100,12 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
             return Reply(text=URGENT if answer.disposition == "urgent" else RESTRICTED,
                          disposition=answer.disposition), None, None, True
         step, focus = grounded_checkin_step(answer, previous, text)
+        # Fewer numbers: frequency is only noted when she says it; at most N plain-words impact questions
+        asked = sum(1 for t in turns if t.get("step") == "severity")
+        if (step == "frequency" and not flow.ask_frequency) or (step == "severity" and (asked >= flow.clarify_questions_max or IMPACT.search(text))):
+            step, focus = "anything_else", None  # the model's own impact question is replaced by an invitation below
         if step in {"severity", "frequency"}:
-            wording = render_template(choice(lines[step]), {"focus": focus})
+            wording = render_template(choice(lines[step]), {"focus": in_sentence(focus)})
         elif step == "anything_else" and (step != answer.step or answer.text.casefold() in recent_replies):
             wording = invitation
         elif step == "review":
@@ -179,8 +199,12 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
         await require_consent(repo, "conversational_ai")
         prompt_bundle = bundle(request)
         config = prompt_bundle.settings
-        material = [{"id": item["id"], "text": item["text"]} for item in row["turns"]
-                    if item["text"] and item["kind"] == "ordinary"]
+        # Each line carries the question it answers, so "more of a nuisance" can rate the symptom asked about
+        material, asked = [], None
+        for item in row["turns"]:
+            if item["text"] and item["kind"] == "ordinary":
+                material.append({"id": item["id"], "text": item["text"], **({"answering": asked} if asked else {})})
+            asked = item.get("reply")
         observations = []
         if material:
             limiter.take(repo.actor, "extraction", config.conversation.turns_per_minute)

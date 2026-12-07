@@ -36,7 +36,7 @@ def render_employer_report(data):
         return result
 
     output = BytesIO()
-    document = SimpleDocTemplate(output, title="HerCircle at Work | Quarterly wellness report", leftMargin=48,
+    document = SimpleDocTemplate(output, title="Sol at Work | Quarterly wellness report", leftMargin=48,
                                  rightMargin=48, topMargin=50, bottomMargin=58)
     metrics = data["metrics"]
     current_month = metrics["month_start"].strftime("%B %Y")
@@ -75,7 +75,7 @@ def render_employer_report(data):
         canvas.setStrokeColor(lavender)
         canvas.line(48, 46, doc.pagesize[0] - 48, 46)
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(48, 31, "HerCircle at Work  |  Fictional statistics for demonstration")
+        canvas.drawString(48, 31, "Sol at Work  |  Fictional statistics for demonstration")
         canvas.drawRightString(doc.pagesize[0] - 48, 31, str(doc.page))
 
     document.build(story, onFirstPage=page, onLaterPages=page)

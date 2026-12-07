@@ -17,3 +17,8 @@ conversation:
   stt_requests_per_minute: 12
   turns_per_minute: 12
   tts_requests_per_minute: 12
+  # Fewer numbers: at most one plain-words question about impact, never a 0–10 scale
+  clarify_questions_max: 1
+  ask_frequency: false
+  # "Want to stop here and pick this up later?" when she's tired or needs to go
+  offer_pause: true

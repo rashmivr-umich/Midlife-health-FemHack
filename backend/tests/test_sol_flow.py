@@ -1,0 +1,37 @@
+"""Sol's flow defaults: pause-and-continue detection, and no number questions by default."""
+from pathlib import Path
+
+from backend.prompt_manager import PromptManager, checkin_lines
+from backend.voice_ai import PAUSE_NO, PAUSE_YES, wants_pause
+
+HERE = Path(__file__).resolve().parents[1]
+
+
+def test_pause_is_offered_for_leaving_or_a_short_tired_reply():
+    for text in ("I'm sleepy.", "I need to go", "Can we stop?", "I'm so tired.", "ugh, I'm exhausted"):
+        assert wants_pause(text), text
+    # A report about her week is a symptom, not a goodbye
+    for text in ("I've been exhausted at work all week and snapping at my kids.", "I had night sweats.", "Tired of hot flashes"):
+        assert not wants_pause(text), text
+
+
+def test_pause_answers():
+    assert PAUSE_YES.match("Yes please") and PAUSE_YES.match("sure") and not PAUSE_YES.match("no")
+    assert PAUSE_NO.match("No, let's keep going") and PAUSE_NO.match("not yet") and not PAUSE_NO.match("yeah")
+
+
+def test_defaults_ask_no_numbers_and_lines_have_no_scales():
+    bundle = PromptManager(HERE / "prompts", HERE / "config/ai_settings.yaml", hot_reload=False).current()
+    flow = bundle.settings.conversation
+    assert flow.ask_frequency is False and flow.clarify_questions_max == 1 and flow.offer_pause is True
+    lines = checkin_lines(bundle.prompts["checkin_lines"].text)
+    spoken = " ".join(line for variants in lines.values() for line in variants).lower()
+    assert "zero to ten" not in spoken and "how many times" not in spoken and "hercircle" not in spoken
+
+
+def test_no_impact_question_when_her_words_already_say_how_much():
+    from backend.voice_ai import IMPACT
+    for text in ("they really got in the way of my sleep", "mostly mild", "more of a nuisance", "it's been rough"):
+        assert IMPACT.search(text), text
+    for text in ("I had night sweats.", "Kind of foggy.", "Headaches three days this week."):
+        assert not IMPACT.search(text), text

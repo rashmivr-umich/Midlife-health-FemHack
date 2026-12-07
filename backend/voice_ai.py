@@ -17,6 +17,27 @@ DONE_RESPONSE = re.compile(
 )
 
 
+# "I'm sleepy", "I need to go", "can we stop": she wants to stop for now (not a symptom report about her week)
+LEAVING = re.compile(
+    r"\b(?:i(?:['’]m| am) (?:getting |so |really |too )?(?:sleepy|falling asleep)|"
+    r"(?:need|have|got) to (?:go|run|head out|sleep|get some sleep)|gotta go|"
+    r"(?:can|could) we (?:stop|pause|finish later|do this later)|going to bed|heading to bed)\b", re.I)
+# "I'm tired" / "I'm exhausted" said briefly (a long sentence about her week is a symptom, not a goodbye)
+# Her words already say how much it bothers her, so Sol doesn't ask (the rating is inferred at /finish)
+IMPACT = re.compile(r"\b(?:a little|a bit|slight(?:ly)?|mild(?:ly)?|annoying|nuisance|(?:got|get|gets|getting) in the way|"
+                    r"really|a lot|so bad|terrible|awful|horrible|unbearable|brutal|rough|severe|intense|exhausting|"
+                    r"not (?:too )?bad|manageable|fine|okay)\b", re.I)
+TIRED_NOW = re.compile(r"^\s*(?:honestly,? |ugh,? )?i(?:['’]m| am) (?:so |really |just |too )?(?:tired|exhausted|wiped(?: out)?)"
+                       r"(?: now| right now| tonight)?[.!\s]*$", re.I)
+PAUSE_YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|sure|ok(?:ay)?|please|sounds good|let['’]s (?:stop|do that|pause)|"
+                       r"stop|later|that would be good)\b", re.I)
+PAUSE_NO = re.compile(r"^\s*(?:no|nope|not yet|keep going|let['’]s (?:keep going|continue)|continue|i['’]m (?:ok|okay|fine))\b", re.I)
+
+
+def wants_pause(text):
+    return bool(LEAVING.search(text) or TIRED_NOW.match(text))
+
+
 def speech_delivery(text, kind, model, step):
     if kind == "ordinary" and step in {"symptoms", "severity", "anything_else"} and model == "canopylabs/orpheus-v1-english":
         return f"[cheerful] {text}"
@@ -120,7 +141,7 @@ def supplement_symptoms(turns, accepted):
                                for item in result):
                         result.append(Observation(category="symptom", label=label, presence="present",
                             timing="historical" if HISTORICAL.search(clause) else "current", frequency=None,
-                            severity=None, severity_scale=None, duration=None, onset=None, details=None,
+                            severity=None, severity_scale=None, bother=None, duration=None, onset=None, details=None,
                             evidence=clause.strip() if len(clause.strip()) <= 500 else label, turn_id=turn["id"]))
     return result
 
@@ -206,7 +227,7 @@ def answered_severity(turns, observations):
 
 
 URGENT = ("If you may be in immediate danger or have a serious sudden symptom, contact local emergency services now. "
-          "HerCircle is AI and is not continuously monitored.")
+          "Sol is AI and is not continuously monitored.")
 RESTRICTED = ("I can help you record what you are experiencing. For diagnosis or medication advice, talk with a "
               "qualified clinician. What would you like to note about how you feel?")
 URGENT_PATTERN = re.compile(r"\b(chest (?:pain|pressure)|can(?:not|'t) breathe|difficulty breathing|"
@@ -289,7 +310,9 @@ def grounded(observations, turns, *, daily=False):
             timing = "unknown"
         fields = {field: value if value and value.lower() in excerpt.lower() else None
                   for field in ("frequency", "duration", "onset", "details") if (value := getattr(item, field)) is not None}
-        accepted.append(item.model_copy(update={"timing": timing, "severity": None, "severity_scale": None, **fields}))
+        bother = item.bother if item.presence == "present" else None
+        accepted.append(item.model_copy(update={"timing": timing, "severity": None, "severity_scale": None,
+                                                "bother": bother, **fields}))
     return accepted
 
 

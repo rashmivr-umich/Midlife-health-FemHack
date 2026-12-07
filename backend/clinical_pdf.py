@@ -18,14 +18,14 @@ def render_pdf(data, brief):
         "meta": ParagraphStyle("Meta", fontName="Helvetica", fontSize=9, leading=13, textColor=muted, spaceAfter=6),
     }
     output = BytesIO()
-    document = SimpleDocTemplate(output, title="HerCircle Clinical pre-visit report", leftMargin=54, rightMargin=54,
+    document = SimpleDocTemplate(output, title="Sol Clinical pre-visit report", leftMargin=54, rightMargin=54,
                                  topMargin=56, bottomMargin=56)
     story = []
 
     def line(text, kind="body"):
         story.append(Paragraph(escape(str(text)), style[kind]))
 
-    line("HerCircle Clinical", "meta")
+    line("Sol Clinical", "meta")
     line("Pre-visit summary", "title")
     line(data["patient"], "heading")
     line(f"{data['window_start']} to {data['window_end']}  |  Generated {brief['generated_at'][:10]} UTC", "meta")
@@ -66,7 +66,7 @@ def render_pdf(data, brief):
         canvas.line(54, 45, doc.pagesize[0] - 54, 45)
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(muted)
-        canvas.drawString(54, 32, "HerCircle Clinical | Patient-authorized")
+        canvas.drawString(54, 32, "Sol Clinical | Patient-authorized")
         canvas.drawRightString(doc.pagesize[0] - 54, 32, str(doc.page))
 
     document.build(story, onFirstPage=footer, onLaterPages=footer)

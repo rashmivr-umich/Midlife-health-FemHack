@@ -162,7 +162,7 @@ def mount_journey(app, settings, User):
     @app.get("/api/v1/journey")
     async def index(repo: User):
         if not set(await repo.roles()) & {"patient", "family"}:
-            raise APIError(403, "forbidden", "This account cannot open HerCircle Together.")
+            raise APIError(403, "forbidden", "This account cannot open Sol Together.")
         rows = await repo.rows("hercircle_circle_invites", params={"order": "created_at.desc", "limit": 100})
         return {"connections": rows, "actor": repo.actor, "articles": ARTICLES}
 

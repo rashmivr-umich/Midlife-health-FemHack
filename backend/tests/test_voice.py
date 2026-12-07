@@ -59,7 +59,7 @@ def test_fictional_evaluation_fixtures():
             continue
         item = Observation(category="symptom", label=example["label"],
                            presence=example.get("presence", "present"), timing=example.get("timing", "unknown"),
-                           frequency="daily", severity=8, severity_scale="0-10", duration=None, onset=None,
+                           frequency="daily", severity=8, severity_scale="0-10", bother=None, duration=None, onset=None,
                            details=None, evidence=example["text"], turn_id=example["id"])
         rows = grounded([item], [{"id": example["id"], "text": example["text"], "kind": "ordinary"}])
         if example.get("excluded"):
@@ -94,6 +94,17 @@ def test_route_pipeline_with_mocked_provider_and_repository(monkeypatch):
     from backend.settings import Settings
     from backend.voice_schemas import CheckinReply
 
+    import backend.prompt_manager as prompt_manager
+
+    # This test walks the numeric follow-ups, which are off by default (ai_settings.yaml ask_frequency)
+    load = prompt_manager.yaml.safe_load
+
+    def with_frequency(raw):
+        data = load(raw)
+        data["conversation"]["ask_frequency"] = True
+        return data
+
+    monkeypatch.setattr(prompt_manager.yaml, "safe_load", with_frequency)
     actor = UUID("11111111-1111-4111-8111-111111111111")
     checkin_id = "22222222-2222-4222-8222-222222222222"
     state = {}
@@ -138,7 +149,7 @@ def test_route_pipeline_with_mocked_provider_and_repository(monkeypatch):
             material = json.loads(kwargs["messages"][1]["content"])["patient_turns"]
             value = {"observations": [{
                 "category": "symptom", "label": "hot flashes", "presence": "present", "timing": "current",
-                "frequency": None, "severity": None, "severity_scale": None, "duration": None, "onset": None,
+                "frequency": None, "severity": None, "severity_scale": None, "bother": None, "duration": None, "onset": None,
                 "details": None, "evidence": material[0]["text"], "turn_id": material[0]["id"],
             }]}
             content = json.dumps(value)
@@ -291,7 +302,7 @@ def test_numeric_severity_keeps_scale_and_matches_multiple_named_symptoms():
 
     def observation(label, evidence):
         return Observation(category="symptom", label=label, presence="present", timing="current",
-                           frequency=None, severity=None, severity_scale=None, duration=None, onset=None,
+                           frequency=None, severity=None, severity_scale=None, bother=None, duration=None, onset=None,
                            details=None, evidence=evidence, turn_id="description")
 
     text = "Today my headache was seven out of ten and hot flashes four out of ten."
@@ -318,7 +329,7 @@ def test_ambiguous_and_fractional_severity_is_not_misrecorded():
     from backend.voice_schemas import Observation
 
     item = Observation(category="symptom", label="headache", presence="present", timing="current",
-                       frequency=None, severity=None, severity_scale=None, duration=None, onset=None,
+                       frequency=None, severity=None, severity_scale=None, bother=None, duration=None, onset=None,
                        details=None, evidence="headache", turn_id="description")
     for text in ("My headache was 7.5 out of 10.", "Headache feels like 6 to 7 out of 10.", "My headache lasted seven minutes."):
         turns = [{"id": "description", "text": text, "kind": "ordinary"}]

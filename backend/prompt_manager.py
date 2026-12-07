@@ -15,7 +15,8 @@ PROMPT_NAMES = ("conversation", "extraction", "safety", "partner_support", "clin
                 "symptom_extraction", "conversation_summary", "safety_guidelines", "health_insights", "checkin_lines",
                 "support_recommendations", "support_education", "supporter_summary", "supporter_assistant")
 SCHEMA_VERSION = 1
-CHECKIN_STEPS = frozenset({"symptoms", "severity", "frequency", "anything_else", "review"})
+CHECKIN_STEPS = frozenset({"symptoms", "severity", "frequency", "anything_else", "pause_offer", "pause_yes", "pause_no",
+                           "review"})
 
 
 def checkin_lines(markdown: str) -> dict[str, tuple[str, ...]]:
@@ -52,6 +53,12 @@ class ConversationSettings(BaseModel):
     stt_requests_per_minute: int = Field(gt=0)
     turns_per_minute: int = Field(gt=0)
     tts_requests_per_minute: int = Field(gt=0)
+    # How many plain-words "how much did it get in the way?" questions per check-in (0 = never)
+    clarify_questions_max: int = Field(default=1, ge=0)
+    # Ask "how often?" when she doesn't say; off: frequency is only recorded when she mentions it
+    ask_frequency: bool = False
+    # Offer to stop and pick up later when she says she's tired, sleepy or needs to go
+    offer_pause: bool = True
 
 
 class AISettings(BaseModel):
