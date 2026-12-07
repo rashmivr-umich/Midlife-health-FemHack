@@ -294,6 +294,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 7 | Live check-ins typed in the app (channel "app") show as a conversation in Check-in detail, like voice calls; mock text messages stay one block | Keeps Sol's side of a live conversation |
 | Dec 6, late | Cut the `#/demo` side-by-side view and the health wrap (Phase 5) | ~3.5 build hours left; live voice + backup matter more for the demo |
 | Dec 6, late | Live check-in is hands-free: after Sol replies (and finishes speaking, when her voice is on) the mic opens again; a long pause ends her turn | Feels like a call, not a walkie-talkie |
+| Dec 7 | Replay = one real recorded session, played hands-free; live falls back to replay when her backend is unreachable; mode switch is hidden (hold "Check-in", or `#/start/live` / `#/start/replay`), shown only by a filled (live) or hollow (replay) dot | Demo never shows an error on stage; the audience sees the same screens |
 
 ## 12. Open questions
 
@@ -304,7 +305,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - [ ] Health app integrations: assumed out of scope. Confirm.
 - [ ] Snehal: Sol's opening line says "I'm the HerCircle AI companion"; change the name to Sol in her prompts?
 - [ ] Snehal: can `/finish` infer a 0–4 rating from her words? (Today `severity` is set only when she says a number.) If yes, add it as `bother` on each observation; the adapter already reads it.
-- [ ] Snehal: in a live test her extraction missed "I've been snapping at my kids" (mood). Worth a look at `symptom_extraction.md`.
+- [ ] Snehal: her extraction drops observations whose label isn't word-for-word in the quote (`grounded()` in `voice_ai.py`): "irritable with my kids", "exhausted", "my sleep is broken" and "snapping at my kids" were all lost. Loosen it (e.g. label may be a summary, quote must be exact)?
+- [ ] Groq rate limits: TTS (Orpheus) hit "provider_limit" after 4 replies in a row; the LLM hit 1-minute limits during back-to-back turns. Check limits before the pitch.
 - [ ] Trends assumes one check-in a week; a live check-in a few days after the last mock one shows as its own point. OK for the demo?
 - [ ] Which AI model does the agent use? Snehal's backend calls **Groq** (Whisper, GPT-OSS 120B, Orpheus), not Grok. Confirm, and whether `CONCENTRATE_API_KEY` stays
 - [ ] Clinician: confirm the doctor-suggestion trigger and wording in `insightRules.ts`
@@ -324,8 +326,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now (Dec 6, late):** `live-voice` has everything: Phase 1 + Phase 2 steps 1–3 (from `front-end-ui`) + live voice steps 1–3. Rashmi is testing the live check-in in Chrome. Found: after Sol replies she has to tap again; she wants it hands-free (Sol listens again on her own, a long pause ends her turn). `main` = Phase 1 only. Nothing since Phase 1 is pushed (`front-end-ui` 4 commits ahead of GitHub, `live-voice` 9). "Noticed by your circle" is still a placeholder screen.
-**Next:** 1) Hands-free talking in the live check-in (tonight) 2) Live voice step 4: one recorded session + hidden live/replay switch, the on-stage backup (tonight) 3) Tomorrow: Rashmi's OK to merge `live-voice` → `main` and push; turn Sol's voice on and rehearse the demo path. Only if time: Noticed inbox (Phase 2 step 4); `#/demo` side-by-side and the health wrap are likely cut.
+**Now (Dec 7, ~3:30am):** Live voice steps 1–4 done on `live-voice` (pushed): hands-free talking, recorded replay backup + hidden live/replay switch. Rashmi testing the mic in Chrome. `main` = Phase 1 only; `front-end-ui` and `live-voice` pushed, not merged. "Noticed by your circle" is still a placeholder screen.
+**Next:** 1) Rashmi tests hands-free with the real mic (pause length, 10-second timeout) 2) Tomorrow: her OK to merge `live-voice` → `main`; turn Sol's voice on (`SPEAK_REPLIES`) and rehearse live + replay 3) Only if time: Noticed inbox (Phase 2 step 4)
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
@@ -341,6 +343,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 7, ~12:15am:** Live voice step 1 verified with real calls through our bridge (made-up content): demo sign-in and consents, Sol's opening, a typed turn, a spoken clip transcribed word for word, and `/finish` extracting five data points with exact quotes (night sweats, sleep, brain fog, irritability, knee aches). All `severity` values were null, as expected. Test draft discarded. Her backend needs `pip install -r backend/requirements.txt` (adds PyYAML).
 - **Dec 7, ~1am:** Live voice step 2: adapter `frontend/src/services/voiceAdapter.ts` (their check-in → our `CheckIn`; types in `voiceTypes.ts`), live check-ins saved in the browser (`lib/liveCheckIns.ts`, key `sol.checkins.live.v1`) and merged into `getHealthHistory()`. Real backend output saved as `src/data/fixtures/voice-finish-sample.json`; `npm run check:adapter` checks it plus edge cases against the same rules as `check:data`. Checked in the browser: the adapted sample appears in Check-ins, its detail, Trends and Home.
 - **Dec 7, ~2am:** Live voice step 3: live check-in screen at `#/start` (Start on Home), `frontend/src/screens/LiveCheckIn.tsx`. Tap to talk (stops on a pause; bars follow her voice) or type; her line appears when transcribed, then Sol's reply; "Finish" or saying "I'm done" shows what Sol picked up one by one with her quotes, optional 0–4 taps, "Save check-in" → opens the new check-in. Shared bubbles in `components/ChatBubbles.tsx`; voice client `services/voice.ts` (TTS flag `SPEAK_REPLIES`, off); recorder `lib/recorder.ts`. Tested live with her backend (typed path): turn, finish, rating, save, Check-ins update; offline message when her backend is down. Microphone not tested yet (the preview pane has none).
+- **Dec 7, ~3:30am:** Pushed `front-end-ui` and `live-voice`. Live check-in is hands-free (mic reopens after Sol; 2-second pause ends her turn; 10 seconds of silence stops listening; tap to interrupt Sol). Live voice step 4: one real session recorded from her backend (made-up script, spoken with macOS voice) in `src/data/recorded-session.json` + Sol's audio in `public/replay/` (4 of 5 lines; Groq rate-limited the last, replay skips it). Replay plays hands-free with realistic timing, then the same review and save. Hidden switch: hold "Check-in" or `#/start/live` / `#/start/replay`; falls back to replay when the backend is down. Tested in the browser: full replay → save → check-in shows today; switch to live reached her backend.
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `docs/mckinsey-reference.md`).
 
 ---

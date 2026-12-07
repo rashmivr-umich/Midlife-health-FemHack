@@ -32,6 +32,10 @@ and whether the backend answers.
 
 ## Notes
 
-- Live voice only works under `npm run dev`. A built copy of the app uses the recorded replay.
+- Live voice only works under `npm run dev`. A built copy of the app, or a dev server whose backend is down, uses the recorded replay.
+- **Replay (on-stage backup):** `frontend/src/data/recorded-session.json` is one real session from her backend (made-up content), with Sol's spoken lines in `frontend/public/replay/`. It plays with realistic timing, hands-free, and ends with "That's all for today."
+- **Hidden switch:** press and hold "Check-in" at the top of the live check-in screen to flip live ↔ replay (the page reloads), or open `#/start/live` / `#/start/replay`. Remembered in this browser. Filled orange dot = live, hollow dot = replay.
+- **Hands-free:** after Sol's line (and her voice, when on) the mic opens; a 2-second pause ends her turn; 10 seconds of silence stops listening. Tap to stop early or to interrupt Sol. Settings: `LISTEN` in `screens/LiveCheckIn.tsx`.
+- Clear saved test check-ins: in the browser console, `localStorage.removeItem('sol.checkins.live.v1')`.
 - Groq free tier: Sol's spoken voice (Orpheus) allows about 100 replies a day. Keep it off while testing.
 - The bridge forwards only the check-in calls (transcribe, conversation turns, finish, speech, confirm, discard).

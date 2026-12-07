@@ -51,7 +51,13 @@ export default function App() {
   let detail: ReactNode = null;
   if (first === 'checkin' && second) detail = <CheckInDetail id={second} onBack={back} />;
   else if (first === 'start')
-    detail = <LiveCheckIn onExit={back} onSaved={(id) => window.location.replace(`#/checkin/${encodeURIComponent(id)}`)} />;
+    detail = (
+      <LiveCheckIn
+        mode={second === 'live' || second === 'replay' ? second : undefined}
+        onExit={back}
+        onSaved={(id) => window.location.replace(`#/checkin/${encodeURIComponent(id)}`)}
+      />
+    );
   else if (first === 'prep') detail = <PrepNotes onBack={back} />;
   else if (first === 'profile' && second === 'circle' && third && fourth === 'preview')
     detail = <SupportPreview id={third} onBack={back} />;

@@ -1,6 +1,7 @@
 // Checks the voice adapter on the real backend output we saved, plus a few made-up edge cases.
 // Run: npm run check:adapter  (Node runs this TypeScript file directly; no extra packages)
 import sample from '../src/data/fixtures/voice-finish-sample.json' with { type: 'json' };
+import recorded from '../src/data/recorded-session.json' with { type: 'json' };
 import { applyTappedRatings, toCheckIn } from '../src/services/voiceAdapter.ts';
 import type { VoiceCheckin, VoiceObservation } from '../src/services/voiceTypes.ts';
 import { checkCheckIn } from './check-data.mjs';
@@ -23,6 +24,12 @@ expect(c.channel === 'voice' && c.duration_sec === 95, 'sample: channel and dura
 expect(c.transcript[0].speaker === 'agent' && c.transcript.length === 5, `sample: transcript order (got ${c.transcript.length} lines)`);
 expect(real.unmapped.length === 0, 'sample: nothing unmapped');
 expect(checkCheckIn(c).length === 0, `sample: data rules ${checkCheckIn(c).join('; ')}`);
+
+// 1b. The recorded session used by replay mode (the on-stage backup)
+const rec = toCheckIn(recorded as unknown as VoiceCheckin, { durationSec: 120 });
+expect(rec.unmapped.length === 0, 'recorded: nothing unmapped');
+expect(same(['F1', 'F3', 'F4'].filter((k) => rec.checkIn.topics[k as 'F1'].present), ['F1', 'F3', 'F4']), 'recorded: F1, F3, F4 present');
+expect(checkCheckIn(rec.checkIn).length === 0, `recorded: data rules ${checkCheckIn(rec.checkIn).join('; ')}`);
 
 const tapped = applyTappedRatings(c, { F1: 3, F2: 3, D1: 2 });
 expect(tapped.topics.F1.bother === 3 && tapped.topics.F1.bother_source === 'tapped', 'taps: F1 tapped');

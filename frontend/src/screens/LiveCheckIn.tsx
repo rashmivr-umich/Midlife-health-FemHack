@@ -1,9 +1,13 @@
-// Live check-in (#/start, from "Start" on Home). Talks to Snehal's voice backend through our dev bridge.
-// She taps to talk (it stops on its own after a pause) or types. Each of her lines appears as soon as
-// it's transcribed, then Sol's reply. "Finish" (or saying "I'm done") pulls out what she mentioned:
-// topics appear one by one, she can rate any that have no rating yet, and "Save check-in" adds it to
-// her history. Her backend only extracts at the end, so topics can't appear during the call yet.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// Live check-in (#/start, from "Start" on Home). Hands-free, like a call: after Sol's line (and her
+// spoken voice, when that's on) the mic opens, and a long pause ends her turn. She can tap to stop
+// early, tap to jump in while Sol is talking, or type. "Finish" (or saying "I'm done") pulls out what
+// she mentioned: topics appear one by one, she can rate any without a rating, and "Save check-in"
+// adds it to her history. Her backend only extracts at the end, so topics can't appear during the call.
+//
+// Runs live (Snehal's backend) or as a replay of one recorded session (services/voiceEngine.ts).
+// Hidden demo switch: press and hold "Check-in" in the header, or open #/start/live or #/start/replay.
+// Filled dot = live, hollow dot = replay.
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@coinbase/cds-web/buttons/Button';
 import { IconButton } from '@coinbase/cds-web/buttons/IconButton';
 import { HStack, VStack } from '@coinbase/cds-web/layout';
@@ -18,18 +22,10 @@ import { FadeIn } from '../components/FadeIn';
 import type { Bother, TopicCode } from '../data/types';
 import { botherWords, capitalize, topicLabel } from '../lib/labels';
 import { addLiveCheckIn } from '../lib/liveCheckIns';
-import { isFinishCommand, MicError, startRecording, type Recording } from '../lib/recorder';
-import {
-  finishConversation,
-  replyAudio,
-  sendTurn,
-  SPEAK_REPLIES,
-  startConversation,
-  transcribe,
-  voiceStatus,
-  VoiceError,
-} from '../services/voice';
+import { isFinishCommand, MicError, type Recording } from '../lib/recorder';
+import { SPEAK_REPLIES, voiceStatus, VoiceError } from '../services/voice';
 import { applyTappedRatings, toCheckIn, type Adapted } from '../services/voiceAdapter';
+import { getVoiceMode, liveEngine, replayEngine, setVoiceMode, type Engine, type VoiceMode } from '../services/voiceEngine';
 import type { VoiceCheckin } from '../services/voiceTypes';
 
 type Phase =
@@ -40,29 +36,49 @@ type Phase =
   | 'recording'
   | 'transcribing'
   | 'thinking'
+  | 'speaking'
   | 'finishing'
   | 'review';
 
 type Rated = TopicCode | 'D1';
 const ratingLabel = (code: Rated) => (code === 'D1' ? 'Getting in the way of your days' : topicLabel[code]);
 
+/** Hands-free listening: a 2-second pause ends her turn; stop listening if she says nothing for 10 seconds. */
+const LISTEN = { pauseMs: 2000, idleMs: 10_000 };
+
 const message = (e: unknown) =>
   e instanceof VoiceError || e instanceof MicError ? e.message : 'Something went wrong. Try again, or type instead.';
 
-export function LiveCheckIn({ onExit, onSaved }: { onExit: () => void; onSaved: (id: string) => void }) {
+export function LiveCheckIn({
+  mode: forced,
+  onExit,
+  onSaved,
+}: {
+  /** From #/start/live or #/start/replay: switch to this mode and remember it. */
+  mode?: VoiceMode;
+  onExit: () => void;
+  onSaved: (id: string) => void;
+}) {
   const [phase, setPhase] = useState<Phase>('checking');
+  const [mode, setMode] = useState<VoiceMode>('live');
   const [reason, setReason] = useState<string | null>(null);
   const [row, setRow] = useState<VoiceCheckin | null>(null);
   const [heard, setHeard] = useState<string | null>(null); // her latest line, before Sol answers
   const [error, setError] = useState<string | null>(null);
+  const [idle, setIdle] = useState(false); // stopped listening because she didn't talk
   const [level, setLevel] = useState(0);
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
   const [result, setResult] = useState<Adapted | null>(null);
   const [taps, setTaps] = useState<Partial<Record<Rated, Bother>>>({});
 
+  const engine = useRef<Engine>(liveEngine);
   const rowRef = useRef<VoiceCheckin | null>(null);
   const recording = useRef<Recording | null>(null);
+  const handsFree = useRef(true); // off once she chooses to type
+  const alive = useRef(true);
+  const micOpening = useRef(false); // waiting on the mic (or her permission): don't open it twice
+  const audio = useRef<{ el: HTMLAudioElement; done: () => void } | null>(null);
   const startedAt = useRef(0);
   const began = useRef(false); // React dev mode runs effects twice; start only one conversation
   const endRef = useRef<HTMLDivElement>(null);
@@ -73,115 +89,120 @@ export function LiveCheckIn({ onExit, onSaved }: { onExit: () => void; onSaved: 
     setRow(next);
   };
 
-  // Connect and get Sol's opening line
+  // Pick the engine, connect, get Sol's opening line, then listen
   useEffect(() => {
     if (began.current) return;
     began.current = true;
     (async () => {
-      const status = await voiceStatus();
-      if (!status.ready) {
-        setReason(status.reason);
-        setPhase('unavailable');
-        return;
+      if (forced) setVoiceMode(forced);
+      let chosen: Engine = getVoiceMode() === 'replay' ? replayEngine() : liveEngine;
+      if (chosen.mode === 'live') {
+        const status = await voiceStatus();
+        if (!status.ready) {
+          console.info(`Live check-in: using the recorded replay (${status.reason})`);
+          chosen = replayEngine();
+        }
       }
+      engine.current = chosen;
+      setMode(chosen.mode);
       setPhase('starting');
       try {
-        keep(await startConversation());
+        const first = await chosen.start();
+        keep(first);
         startedAt.current = Date.now();
-        setPhase('ready');
+        await afterSol(first);
       } catch (e) {
         setReason(message(e));
         setPhase('unavailable');
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => () => recording.current?.cancel(), []);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      recording.current?.cancel();
+      audio.current?.el.pause();
+      audio.current?.done();
+    };
+  }, []);
 
   // Keep the newest line in view
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
   }, [row, heard, phase, reduce]);
 
-  const speak = useCallback(async (next: VoiceCheckin) => {
+  /** Sol's latest line is on screen: say it (if her voice is on), then open the mic. */
+  async function afterSol(next: VoiceCheckin) {
+    await speak(next);
+    if (!alive.current) return;
+    setPhase('ready');
+    if (handsFree.current && engine.current.hasMore()) {
+      await new Promise((r) => setTimeout(r, 500)); // a beat, so it doesn't feel rushed
+      if (alive.current && handsFree.current) void listen();
+    }
+  }
+
+  /** Plays Sol's reply; resolves when it ends, fails, or she taps to jump in. */
+  async function speak(next: VoiceCheckin) {
     if (!SPEAK_REPLIES) return;
     const last = next.turns[next.turns.length - 1];
+    let url: string | null = null;
     try {
-      const url = URL.createObjectURL(await replyAudio(next.id, last.id));
-      const audio = new Audio(url);
-      audio.onended = () => URL.revokeObjectURL(url);
-      await audio.play();
+      setPhase('speaking');
+      url = URL.createObjectURL(await engine.current.speech(next.id, last.id));
+      if (!alive.current) return;
+      const el = new Audio(url);
+      await new Promise<void>((resolve) => {
+        audio.current = { el, done: resolve };
+        el.onended = () => resolve();
+        el.onerror = () => resolve();
+        el.play().catch(() => resolve());
+      });
     } catch {
       // Sol's words are on screen either way
+    } finally {
+      audio.current = null;
+      if (url) URL.revokeObjectURL(url);
     }
-  }, []);
+  }
 
-  const finish = useCallback(async () => {
-    const current = rowRef.current;
-    if (!current) return;
+  async function listen() {
+    if (micOpening.current || recording.current) return;
+    micOpening.current = true;
     setError(null);
-    setPhase('finishing');
+    setIdle(false);
+    let rec: Recording;
     try {
-      const done = await finishConversation(current.id);
-      keep(done);
-      setResult(toCheckIn(done, { durationSec: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)) }));
-      setPhase('review');
+      rec = await engine.current.record(setLevel, LISTEN);
     } catch (e) {
-      setError(message(e));
-      setPhase('ready');
-    }
-  }, []);
-
-  const submit = useCallback(
-    async (text: string, spoken: boolean) => {
-      const current = rowRef.current;
-      if (!current) return;
-      if (isFinishCommand(text)) return finish();
-      setError(null);
-      setHeard(text);
-      setPhase('thinking');
-      try {
-        const next = await sendTurn(current.id, text, spoken);
-        keep(next);
-        setHeard(null);
-        setPhase('ready');
-        void speak(next);
-      } catch (e) {
-        setHeard(null);
-        setError(message(e));
-        setDraft(text); // nothing she said is lost: it's waiting in the text box
-        setTyping(true);
-        setPhase('ready');
-      }
-    },
-    [finish, speak],
-  );
-
-  const talk = async () => {
-    if (phase === 'recording') {
-      recording.current?.stop();
-      return;
-    }
-    setError(null);
-    try {
-      recording.current = await startRecording(setLevel);
-    } catch (e) {
+      micOpening.current = false;
+      handsFree.current = false;
       setError(message(e));
       setTyping(true);
+      setPhase('ready');
       return;
     }
+    micOpening.current = false;
+    if (!alive.current) return rec.cancel();
+    recording.current = rec;
     setPhase('recording');
-    const audio = await recording.current.done;
+    const clip = await rec.done;
+    if (recording.current !== rec) return; // cancelled for Finish or typing
     recording.current = null;
-    if (!audio) {
+    if (!alive.current) return;
+    if (!clip) {
+      setIdle(true);
       setPhase('ready');
       return;
     }
     setPhase('transcribing');
     try {
-      const { text } = await transcribe(audio);
+      const { text } = await engine.current.transcribe(clip);
       if (!text.trim()) {
-        setError("I didn't catch that. Try again, or type instead.");
+        setError("I didn't catch that. Tap to try again, or type instead.");
         setPhase('ready');
         return;
       }
@@ -190,6 +211,73 @@ export function LiveCheckIn({ onExit, onSaved }: { onExit: () => void; onSaved: 
       setError(message(e));
       setPhase('ready');
     }
+  }
+
+  /** Stop listening without sending anything. */
+  function hushMic() {
+    const rec = recording.current;
+    recording.current = null;
+    rec?.cancel();
+  }
+
+  async function finish() {
+    const current = rowRef.current;
+    if (!current) return;
+    hushMic();
+    setError(null);
+    setPhase('finishing');
+    try {
+      const done = await engine.current.finish(current.id);
+      if (!alive.current) return;
+      keep(done);
+      setResult(toCheckIn(done, { durationSec: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)) }));
+      setPhase('review');
+    } catch (e) {
+      setError(message(e));
+      setPhase('ready');
+    }
+  }
+
+  async function submit(text: string, spoken: boolean) {
+    const current = rowRef.current;
+    if (!current) return;
+    if (isFinishCommand(text)) return finish();
+    setError(null);
+    setHeard(text);
+    setPhase('thinking');
+    try {
+      const next = await engine.current.sendTurn(current.id, text, spoken);
+      if (!alive.current) return;
+      keep(next);
+      setHeard(null);
+      await afterSol(next);
+    } catch (e) {
+      setHeard(null);
+      setError(message(e));
+      setDraft(text); // nothing she said is lost: it's waiting in the text box
+      setTyping(true);
+      handsFree.current = false;
+      setPhase('ready');
+    }
+  }
+
+  const talk = () => {
+    if (phase === 'recording') return recording.current?.stop(); // done talking: send now
+    if (phase === 'speaking') return audio.current?.done(); // jump in; the mic opens next
+    handsFree.current = true;
+    setTyping(false);
+    void listen();
+  };
+
+  const toggleTyping = () => {
+    if (typing) {
+      setTyping(false);
+      return;
+    }
+    handsFree.current = false;
+    hushMic();
+    setTyping(true);
+    if (phase === 'recording') setPhase('ready');
   };
 
   const sendTyped = () => {
@@ -207,8 +295,20 @@ export function LiveCheckIn({ onExit, onSaved }: { onExit: () => void; onSaved: 
   };
 
   const exit = () => {
-    recording.current?.cancel();
+    hushMic();
     onExit();
+  };
+
+  // Hidden demo switch: press and hold the title
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdStart = () => {
+    hold.current = setTimeout(() => {
+      setVoiceMode(mode === 'live' ? 'replay' : 'live');
+      window.location.reload();
+    }, 800);
+  };
+  const holdEnd = () => {
+    if (hold.current) clearTimeout(hold.current);
   };
 
   // --- Not connected ---
@@ -233,10 +333,11 @@ export function LiveCheckIn({ onExit, onSaved }: { onExit: () => void; onSaved: 
     checking: 'Connecting…',
     starting: 'Connecting…',
     unavailable: '',
-    ready: herTurns ? 'Tap to talk again' : 'Tap to talk',
-    recording: "Listening… I'll stop when you pause",
+    ready: idle ? "I stopped listening. Tap when you're ready." : herTurns ? 'Tap to talk' : 'Tap to start talking',
+    recording: "Listening… I'll reply when you pause",
     transcribing: 'Writing down what you said…',
     thinking: 'Sol is thinking…',
+    speaking: 'Sol is talking. Tap to jump in.',
     finishing: 'Pulling out what you mentioned…',
     review: '',
   };
@@ -246,13 +347,25 @@ export function LiveCheckIn({ onExit, onSaved }: { onExit: () => void; onSaved: 
       {/* Header */}
       <HStack gap={1.5} alignItems="center" paddingX={2} paddingTop={2} paddingBottom={1}>
         <IconButton name="close" accessibilityLabel="Close check-in" variant="secondary" onClick={exit} />
-        <VStack gap={0} flexGrow={1}>
+        <div
+          onPointerDown={holdStart}
+          onPointerUp={holdEnd}
+          onPointerLeave={holdEnd}
+          onContextMenu={(e) => e.preventDefault()}
+          style={{ flexGrow: 1, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
+        >
+        <VStack gap={0}>
           <Text as="h1" font="headline">Check-in</Text>
           <HStack gap={0.5} alignItems="center">
-            <AccentDot size={7} />
+            {mode === 'live' ? (
+              <AccentDot size={7} />
+            ) : (
+              <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 7, border: `1.5px solid ${colors.accent}`, boxSizing: 'border-box', display: 'inline-block' }} />
+            )}
             <Text font="label2" color="fgMuted">{phase === 'review' ? 'Finished' : 'Live with Sol'}</Text>
           </HStack>
         </VStack>
+        </div>
       </HStack>
 
       {/* Conversation */}
@@ -311,7 +424,7 @@ export function LiveCheckIn({ onExit, onSaved }: { onExit: () => void; onSaved: 
                   rows={2}
                   maxLength={2000}
                   placeholder="Type how your week's been"
-                  disabled={busy || phase === 'recording'}
+                  disabled={busy}
                   style={{
                     flex: 1,
                     fontFamily: fonts.serif,
@@ -329,22 +442,23 @@ export function LiveCheckIn({ onExit, onSaved }: { onExit: () => void; onSaved: 
                   accessibilityLabel="Send"
                   variant="primary"
                   onClick={sendTyped}
-                  disabled={!draft.trim() || busy || phase === 'recording'}
+                  disabled={!draft.trim() || busy}
                 />
               </HStack>
             )}
             <TalkButton
               recording={phase === 'recording'}
+              speaking={phase === 'speaking'}
               disabled={busy || phase === 'checking'}
               level={level}
               onClick={talk}
             />
             <Text font="label2" color="fgMuted" aria-live="polite">{hint[phase]}</Text>
             <HStack gap={1} justifyContent="center">
-              <Button variant="tertiary" compact onClick={() => setTyping((v) => !v)} disabled={phase === 'recording'}>
+              <Button variant="tertiary" compact onClick={toggleTyping} disabled={busy}>
                 {typing ? 'Hide keyboard' : 'Type instead'}
               </Button>
-              <Button variant="secondary" compact onClick={finish} disabled={!herTurns || busy || phase === 'recording'}>
+              <Button variant="secondary" compact onClick={finish} disabled={!herTurns || busy}>
                 Finish
               </Button>
             </HStack>
@@ -356,13 +470,25 @@ export function LiveCheckIn({ onExit, onSaved }: { onExit: () => void; onSaved: 
 }
 
 /** Big orange button; its bars follow her voice while recording. */
-function TalkButton({ recording, disabled, level, onClick }: { recording: boolean; disabled: boolean; level: number; onClick: () => void }) {
+function TalkButton({
+  recording,
+  speaking,
+  disabled,
+  level,
+  onClick,
+}: {
+  recording: boolean;
+  speaking: boolean;
+  disabled: boolean;
+  level: number;
+  onClick: () => void;
+}) {
   const bars = [0.5, 0.8, 1, 0.75, 0.55];
   return (
     <Pressable
       onClick={onClick}
       disabled={disabled}
-      aria-label={recording ? "Stop. I'm done talking" : 'Talk to Sol'}
+      aria-label={recording ? "Stop. I'm done talking" : speaking ? 'Interrupt Sol and talk' : 'Talk to Sol'}
       aria-pressed={recording}
       borderRadius={1000}
       style={{
