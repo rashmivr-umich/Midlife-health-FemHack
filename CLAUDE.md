@@ -286,6 +286,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 6 | Live voice is built on branch `live-voice` (from `front-end-ui`) using Snehal's backend (`mvp_1`: FastAPI + Supabase + Groq); one recorded live session is the on-stage backup, behind a hidden live/replay switch | Real AI in the demo, with a safe fallback |
 | Dec 6 | A small adapter maps their check-in output to our `CheckIn` shape (F1–F6, evidence, bother, bother_source…); anything their output lacks stays null | Keeps our screens unchanged; no invented values |
 | Dec 6 | Supporter features stay on mock data | Their backend has no supporter endpoints yet |
+| Dec 6 | Live voice reaches her backend through a dev-only bridge in the Vite dev server (server-side sign-in of the made-up demo patient) | No keys or passwords in the browser; no CORS changes on her side |
+| Dec 6 | Ratings for live check-ins: tap fallback (`tapped`) for now; use her inferred 0–4 (`inferred`) if `/finish` adds it | No invented values; Trends still gets points |
 
 ## 12. Open questions
 
@@ -312,8 +314,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now:** Planning live voice on branch `live-voice` (Snehal's backend, `mvp_1`); waiting for Rashmi's OK on the plan. Phase 2 steps 1–3 done on `front-end-ui` (not pushed).
-**Next:** 1) Noticed inbox, Profile dot, Home card, SMS thread 2) `#/demo` side-by-side view
+**Now:** Live voice step 1 on `live-voice`: her backend installed next to the repo, dev bridge built; waiting for env values in `.env` to test a real turn. Phase 2 steps 1–3 done on `front-end-ui` (not pushed).
+**Next:** 1) Live voice: test a turn, then adapter + history merge, live check-in screen, recorded replay 2) Phase 2: Noticed inbox, Profile dot, Home card, SMS thread 3) `#/demo` side-by-side view
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
@@ -325,6 +327,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 6, ~10pm:** Phase 2 step 1: Profile tab (4th tab) with "Your circle" (Sam, Lena, Jordan, made up) and a "Noticed by your circle" entry; person detail with sharing level, how they hear from Sol, "Can send me things they notice", pause, remove, copy invite link. Mock sharing service in `frontend/src/services/partner.ts` (saved in the browser so the demo phones stay in sync).
 - **Dec 6, ~10:30pm:** Phase 2 step 2: invite flow (name + relationship → level → how they hear from Sol → "Copy invite link" → invited). The person is added only when she copies the link; SMS numbers are added by the supporter when they join, not by her.
 - **Dec 6, ~11:15pm:** Phase 2 step 3: supporter page at `#/support/:id` (own layout, no tabs). Invite landing ("Maya invited you…", what you'll / won't see, "Join Maya's circle"); Dashboard level shows topic names with levels and changes in words plus small lines, no quotes; Overview shows one line ("A rough week for sleep."), ideas, "Ask Maya" starters and a Learn card; "Noticed something?" box when allowed; paused and inactive-link states. Her "Preview what Sam sees" renders the same view (note box disabled). Everything a supporter sees is built in `frontend/src/lib/supportView.ts`; F6 is never included.
+- **Dec 6, ~11:45pm:** Live voice step 1 (branch `live-voice`): Snehal's backend checked out at `../hercircle-backend` (git worktree, Python venv, shares our `.env`). Dev-only bridge `frontend/dev/voiceProxy.ts` signs in the demo patient server-side and forwards only check-in calls; `/api/sol/status` lists missing env names. Run steps in `docs/live-voice.md`. TTS stays off while testing. Ratings: tap fallback for now; if Snehal's `/finish` infers 0–4, use it as `inferred`.
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
 
 ---
