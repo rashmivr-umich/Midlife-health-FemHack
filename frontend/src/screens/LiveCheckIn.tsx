@@ -22,9 +22,11 @@ import { HerBubble, PendingBubble, SolBubble } from '../components/ChatBubbles';
 import { FadeIn } from '../components/FadeIn';
 import type { Bother, TopicCode } from '../data/types';
 import { botherWords, capitalize, topicLabel } from '../lib/labels';
-import { addLiveCheckIn, removeLiveCheckIn } from '../lib/liveCheckIns';
+import { addLiveCheckIn, findLiveCheckIn, mergeFollowUp, removeLiveCheckIn } from '../lib/liveCheckIns';
+import type { CheckIn } from '../data/types';
 import { isFinishCommand, MicError, type Recording } from '../lib/recorder';
 import { SPEAK_REPLIES, voiceStatus, VoiceError } from '../services/voice';
+import { PCM_TYPE, playPcmStream } from '../lib/pcmPlayer';
 import { applyTappedRatings, toCheckIn, type Adapted } from '../services/voiceAdapter';
 import { getVoiceMode, liveEngine, replayEngine, setVoiceMode, type Engine, type VoiceMode } from '../services/voiceEngine';
 import type { VoiceCheckin } from '../services/voiceTypes';
@@ -53,15 +55,27 @@ const LISTEN = { pauseMs: 2000, idleMs: 10_000 };
 const message = (e: unknown) =>
   e instanceof VoiceError || e instanceof MicError ? e.message : 'Something went wrong. Try again, or type instead.';
 
+/** Her backend's check-in flow ends at step "review" (branch sol-conversation-flow used `ends`). */
+const isEnd = (row: VoiceCheckin) => {
+  const last = row.turns[row.turns.length - 1];
+  return !!last && (last.ends === true || last.step === 'review');
+};
+
 export function LiveCheckIn({
   mode: forced,
+  continueOf,
   onExit,
   onSaved,
+  onMore,
 }: {
   /** From #/start/live or #/start/replay: switch to this mode and remember it. */
   mode?: VoiceMode;
+  /** "I have more to add": the check-in (today's) this one is added to. */
+  continueOf?: string;
   onExit: () => void;
   onSaved: (id: string) => void;
+  /** Start a follow-up check-in added to the given one. */
+  onMore: (id: string) => void;
 }) {
   const [phase, setPhase] = useState<Phase>('checking');
   const [mode, setMode] = useState<VoiceMode>('live');
@@ -84,10 +98,14 @@ export function LiveCheckIn({
   const handsFree = useRef(true); // off once she chooses to type
   const alive = useRef(true);
   const micOpening = useRef(false); // waiting on the mic (or her permission): don't open it twice
-  const audio = useRef<{ el: HTMLAudioElement; done: () => void } | null>(null);
+  const audio = useRef<{ stop: () => void } | null>(null);
   const startedAt = useRef(0);
   const began = useRef(false); // React dev mode runs effects twice; start only one conversation
   const endRef = useRef<HTMLDivElement>(null);
+  const ended = useRef(false); // the conversation is over: never send it another turn
+  // Saved to her backend once Undo has passed (Undo then discards the draft instead)
+  const pendingSave = useRef<{ id: string; version: number; observations: unknown[]; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const before = useRef<CheckIn | null>(null); // today's check-in before this follow-up was added (for Undo)
   const reduce = useReducedMotion();
 
   const keep = (next: VoiceCheckin) => {
@@ -130,9 +148,10 @@ export function LiveCheckIn({
     return () => {
       alive.current = false;
       recording.current?.cancel();
-      audio.current?.el.pause();
-      audio.current?.done();
+      audio.current?.stop();
+      void flushSave(); // leaving early: keep it, as the screen promised
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Auto-scroll: follow new lines while she's at the bottom. If she has scrolled up to reread,
@@ -184,18 +203,32 @@ export function LiveCheckIn({
     }
   }
 
-  /** Plays Sol's reply; resolves when it ends, fails, or she taps to jump in. */
+  /** Plays Sol's reply; resolves when it ends, fails, or she taps to jump in. Live replies stream
+   *  as PCM (Cartesia) and start with the first bytes; WAV replies (fallback, replay) play whole. */
   async function speak(next: VoiceCheckin) {
     if (!SPEAK_REPLIES) return;
     const last = next.turns[next.turns.length - 1];
     let url: string | null = null;
+    const abort = new AbortController();
     try {
       setPhase('speaking');
-      url = URL.createObjectURL(await engine.current.speech(next.id, last.id));
+      const t0 = performance.now();
+      const res = await engine.current.speech(next.id, last.id, abort.signal);
+      if (!alive.current) return abort.abort();
+      if ((res.headers.get('content-type') ?? '').includes(PCM_TYPE)) {
+        const headersMs = performance.now() - t0;
+        const play = playPcmStream(res);
+        audio.current = { stop: () => { abort.abort(); play.stop(); } };
+        await play.done;
+        const firstMs = play.firstSoundMs();
+        if (firstMs !== null) console.info(`Sol's voice: first sound ${Math.round(headersMs + firstMs)} ms after asking (streamed)`);
+        return;
+      }
+      url = URL.createObjectURL(await res.blob());
       if (!alive.current) return;
       const el = new Audio(url);
       await new Promise<void>((resolve) => {
-        audio.current = { el, done: resolve };
+        audio.current = { stop: () => { el.pause(); resolve(); } };
         el.onended = () => resolve();
         el.onerror = () => resolve();
         el.play().catch(() => resolve());
@@ -259,9 +292,23 @@ export function LiveCheckIn({
     rec?.cancel();
   }
 
+  /** Save the draft to her backend now (after Undo has passed, or when she moves on). */
+  async function flushSave() {
+    const p = pendingSave.current;
+    if (!p) return;
+    pendingSave.current = null;
+    clearTimeout(p.timer);
+    try {
+      await engine.current.confirm(p.id, p.version, p.observations);
+    } catch {
+      console.warn('Live check-in: saving to the health history failed; kept on this device.');
+    }
+  }
+
   async function finish() {
     const current = rowRef.current;
-    if (!current) return;
+    if (!current || ended.current) return;
+    ended.current = true;
     hushMic();
     setError(null);
     setPhase('finishing');
@@ -269,15 +316,29 @@ export function LiveCheckIn({
       const done = await engine.current.finish(current.id);
       if (!alive.current) return;
       keep(done);
-      const adapted = toCheckIn(done, { durationSec: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)) });
+      const own = toCheckIn(done, { durationSec: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)) });
+      // A follow-up joins today's check-in, so the day stays one entry
+      const base = continueOf ? findLiveCheckIn(continueOf) : null;
+      before.current = base;
+      const adapted = base ? { ...own, checkIn: mergeFollowUp(base, own.checkIn) } : own;
       // Saved as soon as the conversation ends, like a call; she can undo for a few seconds
       addLiveCheckIn(adapted.checkIn);
+      const observations = done.observations ?? [];
+      if (observations.length) {
+        pendingSave.current = {
+          id: done.id,
+          version: done.version,
+          observations,
+          timer: setTimeout(() => void flushSave(), UNDO_MS),
+        };
+      }
       setResult(adapted);
       setSaved('saved');
       setUndoOpen(true);
       setTimeout(() => alive.current && setUndoOpen(false), UNDO_MS);
       setPhase('review');
     } catch (e) {
+      ended.current = false;
       setError(message(e));
       setPhase('ready');
     }
@@ -285,7 +346,7 @@ export function LiveCheckIn({
 
   async function submit(text: string, spoken: boolean) {
     const current = rowRef.current;
-    if (!current) return;
+    if (!current || ended.current) return;
     // Live: her backend recognizes "I'm done" and says goodbye. Replay: no backend, so end here.
     if (engine.current.mode === 'replay' && isFinishCommand(text)) return finish();
     setError(null);
@@ -296,7 +357,7 @@ export function LiveCheckIn({
       if (!alive.current) return;
       keep(next);
       setHeard(null);
-      if (next.turns[next.turns.length - 1]?.ends) {
+      if (isEnd(next)) {
         // Sol said goodbye: no more listening; show what she picked up
         await speak(next);
         if (alive.current) await finish();
@@ -315,7 +376,7 @@ export function LiveCheckIn({
 
   const talk = () => {
     if (phase === 'recording') return recording.current?.stop(); // done talking: send now
-    if (phase === 'speaking') return audio.current?.done(); // jump in; the mic opens next
+    if (phase === 'speaking') return audio.current?.stop(); // jump in; the mic opens next
     handsFree.current = true;
     setTyping(false);
     void listen();
@@ -346,7 +407,14 @@ export function LiveCheckIn({
 
   const undo = () => {
     if (!result) return;
-    removeLiveCheckIn(result.checkIn.id);
+    const p = pendingSave.current;
+    if (p) {
+      clearTimeout(p.timer);
+      pendingSave.current = null;
+      void engine.current.discard(p.id).catch(() => undefined);
+    }
+    if (before.current) addLiveCheckIn(before.current); // a follow-up: today's check-in goes back as it was
+    else removeLiveCheckIn(result.checkIn.id);
     setSaved('undone');
     setUndoOpen(false);
   };
@@ -419,7 +487,7 @@ export function LiveCheckIn({
             ) : (
               <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 7, border: `1.5px solid ${colors.accent}`, boxSizing: 'border-box', display: 'inline-block' }} />
             )}
-            <Text font="label2" color="fgMuted">{phase === 'review' ? 'Finished' : 'Live with Sol'}</Text>
+            <Text font="label2" color="fgMuted">{phase === 'review' ? 'Finished' : continueOf ? 'Adding to today’s check-in' : 'Live with Sol'}</Text>
           </HStack>
         </VStack>
         </div>
@@ -499,7 +567,13 @@ export function LiveCheckIn({
               style={{ background: colors.ink, color: colors.paper, borderRadius: 14, padding: '10px 8px 10px 14px', minHeight: 48 }}
             >
               <span style={{ fontFamily: fonts.sans, fontSize: 14 }}>
-                {saved === 'undone' ? "Removed. This check-in wasn't kept." : 'Saved to your check-ins'}
+                {saved === 'undone'
+                  ? continueOf
+                    ? 'Removed what you just added.'
+                    : "Removed. This check-in wasn't kept."
+                  : continueOf
+                    ? 'Added to today’s check-in'
+                    : 'Saved to your check-ins'}
               </span>
               {saved === 'saved' && result && (
                 <HStack gap={0.5}>
@@ -514,6 +588,18 @@ export function LiveCheckIn({
                 </HStack>
               )}
             </HStack>
+            {saved === 'saved' && result && (
+              <Button
+                variant="secondary"
+                block
+                onClick={async () => {
+                  await flushSave(); // her backend keeps this part before the next one starts
+                  onMore(result.checkIn.id);
+                }}
+              >
+                I have more to add
+              </Button>
+            )}
             <Button variant="secondary" block onClick={exit}>Done</Button>
           </VStack>
         ) : (

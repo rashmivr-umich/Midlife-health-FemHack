@@ -22,7 +22,12 @@ export type Engine = {
   transcribe: (audio: Blob) => Promise<{ text: string }>;
   sendTurn: (id: string, text: string, spoken: boolean) => Promise<VoiceCheckin>;
   finish: (id: string) => Promise<VoiceCheckin>;
-  speech: (id: string, turnId: string) => Promise<Blob>;
+  /** Sol's reply as audio: streamed PCM (live, Cartesia) or a WAV file. */
+  speech: (id: string, turnId: string, signal?: AbortSignal) => Promise<Response>;
+  /** Save the reviewed draft to her backend's health history (replay: nothing to save). */
+  confirm: (id: string, version: number, observations: unknown[]) => Promise<unknown>;
+  /** Throw the draft away (after Undo). */
+  discard: (id: string) => Promise<void>;
   /** Replay only: are there recorded lines left to "hear"? */
   hasMore: () => boolean;
 };
@@ -34,7 +39,9 @@ export const liveEngine: Engine = {
   transcribe: live.transcribe,
   sendTurn: live.sendTurn,
   finish: live.finishConversation,
-  speech: live.replyAudio,
+  speech: live.replySpeech,
+  confirm: live.confirmDraft,
+  discard: live.discardDraft,
   hasMore: () => true,
 };
 
@@ -119,12 +126,14 @@ export function replayEngine(): Engine {
       void [_note, finish_phrase, listen_ms, has_audio];
       return { ...done, created_at: createdAt, turns: all.slice(0, sent + 1) };
     },
+    confirm: async () => undefined,
+    discard: async () => undefined,
     speech: async (_id, turnId) => {
       const index = all.findIndex((t) => t.id === turnId);
       if (!session.has_audio || index < 0) throw new Error('No recorded audio');
       const res = await fetch(`${import.meta.env.BASE_URL}replay/sol-${index}.wav`);
       if (!res.ok || !res.headers.get('content-type')?.includes('audio')) throw new Error('No recorded audio');
-      return res.blob();
+      return res;
     },
   };
 }

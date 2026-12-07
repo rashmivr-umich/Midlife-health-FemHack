@@ -4,6 +4,8 @@
 // Keys and the demo password come from the repo-root .env and never reach front-end code.
 // Live voice therefore works only with `npm run dev`; built pages fall back to replay.
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Readable } from 'node:stream';
+import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import type { Plugin } from 'vite';
 
 /** Env names this bridge needs (values live in the repo-root .env). */
@@ -86,6 +88,8 @@ export function voiceProxy(env: Record<string, string>): Plugin {
         headers: {
           Authorization: `Bearer ${await signIn()}`,
           ...(req.headers['content-type'] ? { 'Content-Type': req.headers['content-type'] } : {}),
+          // Lets her backend stream Sol's voice (audio/x-hercircle-pcm) instead of a WAV
+          ...(req.headers.accept ? { Accept: req.headers.accept } : {}),
         },
         body,
         signal: AbortSignal.timeout(90_000),
@@ -98,7 +102,14 @@ export function voiceProxy(env: Record<string, string>): Plugin {
     res.statusCode = upstream.status;
     res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/json');
     res.setHeader('Cache-Control', 'no-store');
-    res.end(Buffer.from(await upstream.arrayBuffer()));
+    const timing = upstream.headers.get('server-timing'); // her backend's stt/llm/tts timings, no content
+    if (timing) res.setHeader('Server-Timing', timing);
+    if (!upstream.body || upstream.status === 204) return res.end();
+    // Stream through (audio starts playing before the whole reply has arrived)
+    const out = Readable.fromWeb(upstream.body as unknown as NodeReadableStream);
+    req.on('close', () => out.destroy());
+    out.on('error', () => res.destroy());
+    out.pipe(res);
   }
 
   return {

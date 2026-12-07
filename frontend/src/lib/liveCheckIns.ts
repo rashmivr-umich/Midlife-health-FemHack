@@ -100,3 +100,52 @@ function subscribe(listener: () => void) {
 export function useLiveCheckIns(): CheckIn[] {
   return useSyncExternalStore(subscribe, getLiveCheckIns, () => NONE);
 }
+
+export const findLiveCheckIn = (id: string) => getLiveCheckIns().find((x) => x.id === id) ?? null;
+
+/** "I have more to add": fold a follow-up check-in into the one she just finished, so the day
+ *  stays one entry. Her words and the conversation are appended; for each topic, what she said
+ *  last wins and quotes are kept from both. Nothing is invented: empty stays empty. */
+export function mergeFollowUp(base: CheckIn, extra: CheckIn): CheckIn {
+  const union = <T,>(a: T[], b: T[]) => [...new Set([...a, ...b])];
+  const topics = Object.fromEntries(
+    Object.entries(base.topics).map(([code, t]) => {
+      const x = extra.topics[code as keyof CheckIn['topics']];
+      const newer = x.bother !== null;
+      return [
+        code,
+        {
+          present: x.present === true || t.present === true ? true : (x.present ?? t.present),
+          bother: newer ? x.bother : t.bother,
+          bother_source: newer ? x.bother_source : t.bother_source,
+          specifics: union(t.specifics, x.specifics),
+          evidence: union(t.evidence, x.evidence),
+        },
+      ];
+    }),
+  ) as CheckIn['topics'];
+  const pick = <T,>(a: T | null, b: T | null) => (b !== null ? b : a);
+  return {
+    ...base,
+    duration_sec: base.duration_sec !== null || extra.duration_sec !== null ? (base.duration_sec ?? 0) + (extra.duration_sec ?? 0) : null,
+    her_words: [base.her_words, extra.her_words].filter(Boolean).join('\n\n'),
+    highlight: base.highlight ?? extra.highlight,
+    transcript: [...base.transcript, ...extra.transcript],
+    topics,
+    F7: extra.F7.value !== null ? extra.F7 : base.F7,
+    D1: {
+      value: pick(base.D1.value, extra.D1.value),
+      source: extra.D1.value !== null ? extra.D1.source : base.D1.source,
+      evidence: union(base.D1.evidence, extra.D1.evidence),
+      areas: union(base.D1.areas, extra.D1.areas),
+    },
+    period: {
+      started_since_last: pick(base.period.started_since_last, extra.period.started_since_last),
+      start_date: pick(base.period.start_date, extra.period.start_date),
+      flow: pick(base.period.flow, extra.period.flow),
+    },
+    context: Object.fromEntries(
+      Object.entries(base.context).map(([k, v]) => [k, pick(v, extra.context[k as keyof CheckIn['context']])]),
+    ) as CheckIn['context'],
+  };
+}

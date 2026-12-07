@@ -1,9 +1,10 @@
 // Calls to Snehal's voice backend, through our dev-only bridge (frontend/dev/voiceProxy.ts).
 // The browser never sees keys or tokens: the bridge adds them. Works only under `npm run dev`.
+import { PCM_TYPE } from '../lib/pcmPlayer';
 import type { VoiceCheckin } from './voiceTypes';
 
-/** Turn Sol's spoken voice (text-to-speech) on for the demo; off while testing (free tier: ~100/day). */
-export const SPEAK_REPLIES = false;
+/** Sol's spoken voice (text-to-speech). On: her backend streams it from Cartesia (falls back to WAV). */
+export const SPEAK_REPLIES = true;
 
 export class VoiceError extends Error {}
 
@@ -60,5 +61,28 @@ export const sendTurn = (id: string, text: string, spoken: boolean) =>
 
 export const finishConversation = (id: string) => call<VoiceCheckin>(`conversations/${id}/finish`, json({}));
 
-/** Sol's reply as audio (only when SPEAK_REPLIES is on). */
-export const replyAudio = (id: string, turnId: string) => call<Blob>(`conversations/${id}/turns/${turnId}/speech`, json({}));
+/** Sol's reply as audio: a streamed PCM response (Cartesia) or a WAV, decided by her backend. */
+export async function replySpeech(id: string, turnId: string, signal?: AbortSignal): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1/conversations/${id}/turns/${turnId}/speech`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: `${PCM_TYPE}, audio/wav;q=0.5` },
+      body: '{}',
+      signal,
+    });
+  } catch {
+    throw new VoiceError("I can't reach the voice service.");
+  }
+  if (!res.ok) throw new VoiceError('Sol’s voice is unavailable right now.');
+  return res;
+}
+
+/** Save the reviewed check-in to her health history (needs at least one observation). */
+export const confirmDraft = (id: string, version: number, observations: unknown[]) =>
+  call<VoiceCheckin>(`drafts/${id}/confirm`, json({ version, observations }));
+
+/** Throw the draft away (204, no body). */
+export async function discardDraft(id: string) {
+  await fetch(`/api/v1/drafts/${id}/discard`, { method: 'POST' });
+}

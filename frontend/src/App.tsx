@@ -57,9 +57,12 @@ export default function App() {
   else if (first === 'start')
     detail = (
       <LiveCheckIn
+        key={path.join('/')} /* a follow-up is a fresh conversation */
         mode={second === 'live' || second === 'replay' ? second : undefined}
+        continueOf={second === 'more' && third ? third : undefined}
         onExit={back}
         onSaved={(id) => window.location.replace(`#/checkin/${encodeURIComponent(id)}`)}
+        onMore={(id) => window.location.replace(`#/start/more/${encodeURIComponent(id)}/${Date.now().toString(36)}`)} /* unique, so each follow-up starts fresh */
       />
     );
   else if (first === 'prep') detail = <PrepNotes onBack={back} onEditTopics={() => go('trends')} />;
