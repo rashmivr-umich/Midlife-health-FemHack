@@ -2,6 +2,7 @@
 // Tapping a topic highlights the matching phrase(s) in her words and scrolls to it;
 // tapping again clears it. One at a time. Doctor-notes state is shared with Trends.
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@coinbase/cds-web/buttons/Button';
 import { IconButton } from '@coinbase/cds-web/buttons/IconButton';
 import { Icon } from '@coinbase/cds-web/icons/Icon';
 import { HStack, VStack } from '@coinbase/cds-web/layout';
@@ -17,6 +18,7 @@ import { NotesToggle } from '../components/NotesToggle';
 import type { CheckIn } from '../data/types';
 import { channelIcon, channelLine, fullDate, notAnIssue, pickedUp, splitHighlights } from '../lib/checkins';
 import type { TrendCode } from '../lib/trends';
+import { deleteCheckIn } from '../lib/liveCheckIns';
 import { useDoctorNotes } from '../lib/useDoctorNotes';
 import { getHealthHistory } from '../services/health';
 
@@ -39,7 +41,7 @@ function Marked({ text, phrases }: { text: string; phrases: string[] }) {
   );
 }
 
-export function CheckInDetail({ id, onBack }: { id: string; onBack: () => void }) {
+export function CheckInDetail({ id, onBack, onDeleted }: { id: string; onBack: () => void; onDeleted: () => void }) {
   const [all, setAll] = useState<CheckIn[] | null>(null);
   const [active, setActive] = useState<TrendCode | null>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
@@ -173,6 +175,43 @@ export function CheckInDetail({ id, onBack }: { id: string; onBack: () => void }
           )}
         </VStack>
       </FadeIn>
+
+      <DeleteCheckIn
+        onDelete={() => {
+          deleteCheckIn(id);
+          onDeleted();
+        }}
+      />
     </VStack>
+  );
+}
+
+/** "Delete check-in", with a confirm step. */
+function DeleteCheckIn({ onDelete }: { onDelete: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const askRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (asking) askRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+  }, [asking, reduce]);
+  if (!asking)
+    return (
+      <Button variant="tertiary" block onClick={() => setAsking(true)} style={{ color: colors.accentText }}>
+        Delete check-in
+      </Button>
+    );
+  return (
+    <div ref={askRef}>
+    <VStack role="group" aria-labelledby="delete-ask" background="bg" borderRadius={600} padding={3} gap={1.5}>
+      <VStack gap={0.5}>
+        <Text as="h2" font="headline" id="delete-ask">Delete this check-in?</Text>
+        <Text font="label2" color="fgMuted">It comes out of your check-ins, Trends and doctor notes. This can't be undone.</Text>
+      </VStack>
+      <HStack gap={1}>
+        <Button variant="secondary" compact onClick={() => setAsking(false)}>Cancel</Button>
+        <Button variant="negative" compact onClick={onDelete}>Delete</Button>
+      </HStack>
+    </VStack>
+    </div>
   );
 }

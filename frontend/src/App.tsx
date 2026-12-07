@@ -49,7 +49,7 @@ export default function App() {
 
   // Detail screens (no tab bar)
   let detail: ReactNode = null;
-  if (first === 'checkin' && second) detail = <CheckInDetail id={second} onBack={back} />;
+  if (first === 'checkin' && second) detail = <CheckInDetail id={second} onBack={back} onDeleted={() => window.location.replace('#/checkins')} />;
   else if (first === 'start')
     detail = (
       <LiveCheckIn

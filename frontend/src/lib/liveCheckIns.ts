@@ -5,6 +5,8 @@ import { useSyncExternalStore } from 'react';
 import type { CheckIn } from '../data/types';
 
 export const STORAGE_KEY = 'sol.checkins.live.v1';
+/** Ids of Maya's mock check-ins she deleted on this device (the mock file itself never changes). */
+export const DELETED_KEY = 'sol.checkins.deleted.v1';
 
 const listeners = new Set<() => void>();
 const NONE: CheckIn[] = [];
@@ -50,8 +52,38 @@ export function addLiveCheckIn(c: CheckIn) {
   save([...getLiveCheckIns().filter((x) => x.id !== c.id), c]);
 }
 
-/** Demo reset: back to Maya's mock history only. */
+/** Undo an auto-save: take a live check-in back out. */
+export function removeLiveCheckIn(id: string) {
+  save(getLiveCheckIns().filter((x) => x.id !== id));
+}
+
+export function getDeletedIds(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(DELETED_KEY) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** "Delete check-in": live ones are removed; mock ones are hidden on this device. */
+export function deleteCheckIn(id: string) {
+  if (getLiveCheckIns().some((x) => x.id === id)) return removeLiveCheckIn(id);
+  try {
+    window.localStorage.setItem(DELETED_KEY, JSON.stringify([...new Set([...getDeletedIds(), id])]));
+  } catch {
+    // storage blocked: nothing to hide it with
+  }
+  listeners.forEach((l) => l());
+}
+
+/** Demo reset: back to Maya's mock history only, nothing deleted. */
 export function clearLiveCheckIns() {
+  try {
+    window.localStorage.removeItem(DELETED_KEY);
+  } catch {
+    // ignore
+  }
   save([]);
 }
 

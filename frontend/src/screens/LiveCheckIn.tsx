@@ -1,8 +1,9 @@
 // Live check-in (#/start, from "Start" on Home). Hands-free, like a call: after Sol's line (and her
 // spoken voice, when that's on) the mic opens, and a long pause ends her turn. She can tap to stop
 // early, tap to jump in while Sol is talking, or type. "Finish" (or saying "I'm done") pulls out what
-// she mentioned: topics appear one by one, she can rate any without a rating, and "Save check-in"
-// adds it to her history. Her backend only extracts at the end, so topics can't appear during the call.
+// she mentioned. It's saved to her history right away, like a call ("Saved to your check-ins", with
+// View and Undo for 8 seconds); topics appear one by one and she can rate any without a rating.
+// Her backend only extracts at the end, so topics can't appear during the call.
 //
 // Runs live (Snehal's backend) or as a replay of one recorded session (services/voiceEngine.ts).
 // Hidden demo switch: press and hold "Check-in" in the header, or open #/start/live or #/start/replay.
@@ -21,7 +22,7 @@ import { HerBubble, PendingBubble, SolBubble } from '../components/ChatBubbles';
 import { FadeIn } from '../components/FadeIn';
 import type { Bother, TopicCode } from '../data/types';
 import { botherWords, capitalize, topicLabel } from '../lib/labels';
-import { addLiveCheckIn } from '../lib/liveCheckIns';
+import { addLiveCheckIn, removeLiveCheckIn } from '../lib/liveCheckIns';
 import { isFinishCommand, MicError, type Recording } from '../lib/recorder';
 import { SPEAK_REPLIES, voiceStatus, VoiceError } from '../services/voice';
 import { applyTappedRatings, toCheckIn, type Adapted } from '../services/voiceAdapter';
@@ -42,6 +43,9 @@ type Phase =
 
 type Rated = TopicCode | 'D1';
 const ratingLabel = (code: Rated) => (code === 'D1' ? 'Getting in the way of your days' : topicLabel[code]);
+
+/** How long "Undo" stays available after the auto-save. */
+const UNDO_MS = 8000;
 
 /** Hands-free listening: a 2-second pause ends her turn; stop listening if she says nothing for 10 seconds. */
 const LISTEN = { pauseMs: 2000, idleMs: 10_000 };
@@ -71,6 +75,8 @@ export function LiveCheckIn({
   const [draft, setDraft] = useState('');
   const [result, setResult] = useState<Adapted | null>(null);
   const [taps, setTaps] = useState<Partial<Record<Rated, Bother>>>({});
+  const [saved, setSaved] = useState<'no' | 'saved' | 'undone'>('no');
+  const [undoOpen, setUndoOpen] = useState(false);
 
   const engine = useRef<Engine>(liveEngine);
   const rowRef = useRef<VoiceCheckin | null>(null);
@@ -263,7 +269,13 @@ export function LiveCheckIn({
       const done = await engine.current.finish(current.id);
       if (!alive.current) return;
       keep(done);
-      setResult(toCheckIn(done, { durationSec: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)) }));
+      const adapted = toCheckIn(done, { durationSec: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)) });
+      // Saved as soon as the conversation ends, like a call; she can undo for a few seconds
+      addLiveCheckIn(adapted.checkIn);
+      setResult(adapted);
+      setSaved('saved');
+      setUndoOpen(true);
+      setTimeout(() => alive.current && setUndoOpen(false), UNDO_MS);
       setPhase('review');
     } catch (e) {
       setError(message(e));
@@ -327,11 +339,16 @@ export function LiveCheckIn({
     void submit(text, false);
   };
 
-  const save = () => {
+  // Ratings she taps after the auto-save update the saved check-in
+  useEffect(() => {
+    if (saved === 'saved' && result) addLiveCheckIn(applyTappedRatings(result.checkIn, taps));
+  }, [taps, saved, result]);
+
+  const undo = () => {
     if (!result) return;
-    const checkIn = applyTappedRatings(result.checkIn, taps);
-    addLiveCheckIn(checkIn);
-    onSaved(checkIn.id);
+    removeLiveCheckIn(result.checkIn.id);
+    setSaved('undone');
+    setUndoOpen(false);
   };
 
   const exit = () => {
@@ -429,7 +446,12 @@ export function LiveCheckIn({
         </VStack>
 
         {phase === 'review' && result && (
-          <Review result={result} taps={taps} onTap={(code, b) => setTaps((t) => ({ ...t, [code]: b }))} />
+          <Review
+            result={result}
+            taps={taps}
+            rateable={saved === 'saved'}
+            onTap={(code, b) => setTaps((t) => ({ ...t, [code]: b }))}
+          />
         )}
         <div ref={endRef} />
       </VStack>
@@ -468,9 +490,31 @@ export function LiveCheckIn({
           </Text>
         )}
         {phase === 'review' ? (
-          <VStack gap={1}>
-            <Button variant="primary" block onClick={save}>Save check-in</Button>
-            <Button variant="tertiary" block onClick={exit}>Don't save</Button>
+          <VStack gap={1.5}>
+            <HStack
+              role="status"
+              gap={1}
+              alignItems="center"
+              justifyContent="space-between"
+              style={{ background: colors.ink, color: colors.paper, borderRadius: 14, padding: '10px 8px 10px 14px', minHeight: 48 }}
+            >
+              <span style={{ fontFamily: fonts.sans, fontSize: 14 }}>
+                {saved === 'undone' ? "Removed. This check-in wasn't kept." : 'Saved to your check-ins'}
+              </span>
+              {saved === 'saved' && result && (
+                <HStack gap={0.5}>
+                  {undoOpen && (
+                    <button type="button" onClick={undo} style={toastButton}>
+                      Undo
+                    </button>
+                  )}
+                  <button type="button" onClick={() => onSaved(result.checkIn.id)} style={{ ...toastButton, color: colors.accent }}>
+                    View
+                  </button>
+                </HStack>
+              )}
+            </HStack>
+            <Button variant="secondary" block onClick={exit}>Done</Button>
           </VStack>
         ) : (
           <VStack gap={1.5} alignItems="center">
@@ -588,13 +632,28 @@ function TalkButton({
 }
 
 /** After Finish: what Sol picked up, one by one, then ratings for anything still unrated. */
+const toastButton = {
+  fontFamily: fonts.sans,
+  fontSize: 14,
+  fontWeight: 600,
+  padding: '6px 10px',
+  border: 'none',
+  borderRadius: 10,
+  background: 'transparent',
+  color: colors.paper,
+  cursor: 'pointer',
+} as const;
+
 function Review({
   result,
   taps,
+  rateable,
   onTap,
 }: {
   result: Adapted;
   taps: Partial<Record<Rated, Bother>>;
+  /** False after Undo: nothing is saved, so nothing to rate. */
+  rateable: boolean;
   onTap: (code: Rated, b: Bother) => void;
 }) {
   const c = result.checkIn;
@@ -635,7 +694,7 @@ function Review({
         )}
       </VStack>
 
-      {result.needsRating.length > 0 && (
+      {rateable && result.needsRating.length > 0 && (
         <FadeIn delay={0.3 + found.length * 0.18}>
           <VStack as="section" aria-labelledby="live-rate" background="bg" borderRadius={600} padding={3} gap={2}>
             <VStack gap={0.5}>

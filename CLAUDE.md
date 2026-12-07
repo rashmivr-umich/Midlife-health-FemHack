@@ -298,6 +298,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 7 | Backend changes go on branch `sol-conversation-flow` (from Snehal's `mvp_1`), checked out at `../sol-conversation-flow` and run from there; small separate commits for her review; never merged without her. Front-end stays on `live-voice`; her backend is never copied into our branch | She owns the backend; our changes stay reviewable |
 | Dec 7 | Conversation flow: the backend's code decides the step (5 questions max, "Anything else?", warm closing, one break offer when she's tired), the model only writes follow-ups; Sol's closing turn has `ends: true` and the front-end then closes the mic and shows the review | Predictable length for the demo; tiredness is recorded, not an exit |
 | Dec 7 | Live check-in auto-scrolls to each new line; if she has scrolled up, a "New message ↓" pill instead; instant (not smooth) under reduced motion | She can reread without being yanked down |
+| Dec 7 | Check-ins auto-save when the conversation ends, as a call would; undo and delete available ("Saved to your check-ins" with View and Undo for ~8 seconds; "Delete check-in" with a confirm step in Check-in detail; deleted mock check-ins are hidden on the device, key `sol.checkins.deleted.v1`) | No extra step at the end; she stays in control |
 
 ## 12. Open questions
 
@@ -307,11 +308,11 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - [ ] Is there a medications screen in the MVP?
 - [ ] Health app integrations: assumed out of scope. Confirm.
 - [ ] **Confirm with Snehal tomorrow:**
-  - Review and merge branch `sol-conversation-flow` into `mvp_1` (4 small commits, her other rules untouched; `pytest backend/tests` passes, 38 tests):
+  - Review and merge branch `sol-conversation-flow` into `mvp_1` (5 small commits, her other rules untouched; `pytest backend/tests` passes, 38 tests):
     - `backend/prompts/base_system.md` (v2): "You are Sol, an AI companion…" (was HerCircle)
     - `backend/prompts/onboarding.md` (v3): introduces Sol, opens with one broad question ("How's this week been?")
     - `backend/voice_ai.py`: urgent message says "Sol is AI and is not continuously monitored." (name only)
-    - `backend/conversation_flow.py` (new): code decides the step; at most `max_questions` questions (opening included), then "Anything else you'd like to add?", then "Thanks, <first name>. That's everything for today. Rest well."; tired/exhausted → offers a break once ("Sounds like you're really worn out…"); ends only on a clear stop ("let's stop", "I'm done", "wrap up", or yes to the break)
+    - `backend/conversation_flow.py` (new): code decides the step; at most `max_questions` questions (opening included), then "Anything else you'd like to add?", then "Thanks, <first name>. I've saved this. Rest well."; tired/exhausted → offers a break once ("Sounds like you're really worn out…"); ends only on a clear stop ("let's stop", "I'm done", "wrap up", or yes to the break)
     - `backend/conversations.py`: `reply()` runs safety first (unchanged), then the flow; each turn stores `step` and `ends` (true on Sol's closing line) so the front-end knows it's over
     - `backend/config/ai_settings.yaml` + `backend/prompt_manager.py`: `max_questions: 5`
     - `backend/tests/test_conversation_flow.py` (new)
@@ -359,6 +360,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 7, ~3:30am:** Pushed `front-end-ui` and `live-voice`. Live check-in is hands-free (mic reopens after Sol; 2-second pause ends her turn; 10 seconds of silence stops listening; tap to interrupt Sol). Live voice step 4: one real session recorded from her backend (made-up script, spoken with macOS voice) in `src/data/recorded-session.json` + Sol's audio in `public/replay/` (4 of 5 lines; Groq rate-limited the last, replay skips it). Replay plays hands-free with realistic timing, then the same review and save. Hidden switch: hold "Check-in" or `#/start/live` / `#/start/replay`; falls back to replay when the backend is down. Tested in the browser: full replay → save → check-in shows today; switch to live reached her backend.
 - **Dec 7, ~4am:** Branch `sol-conversation-flow` made from Snehal's `mvp_1`, checked out at `../sol-conversation-flow` (own Python env, shares our `.env` by link), pushed (no changes yet). The backend now runs from there; the old `../hercircle-backend` copy is unused.
 - **Dec 7, ~5am:** Backend `sol-conversation-flow` (4 commits): Sol's name, 5-question structure with "Anything else?" and a warm closing, one break offer when she's tired, clear stop phrases, `ends` flag. Front-end: the live check-in ends on its own when Sol closes (mic off, review shown), and auto-scrolls with a "New message ↓" pill. Tested 3 typed live conversations (question limit; tired → keep going; tired → wrap up): all correct, "HerCircle" never said. Browser: ending → review, pill → jump to latest.
+- **Dec 7, ~5:30am:** Check-ins auto-save when the conversation ends (Sol's goodbye or Finish): "Saved to your check-ins" with View and Undo (8 seconds); ratings tapped afterwards update it. "Delete check-in" (with confirm) at the bottom of Check-in detail. Backend closing: "Thanks, Maya. I've saved this. Rest well." Tested with replay: auto-save, View, Delete, Undo.
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `docs/mckinsey-reference.md`).
 
 ---
