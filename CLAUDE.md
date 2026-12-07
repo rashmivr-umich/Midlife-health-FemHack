@@ -231,7 +231,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 - Required reading: McKinsey Health Institute, *Blueprint to Close the Women's Health Gap* (Jan 2025)
   https://www.mckinsey.com/mhi/our-insights/blueprint-to-close-the-womens-health-gap-how-to-improve-lives-and-economies-for-all
-- **Full summary: `mckinsey-reference.md`.** Use it in place of the PDF.
+- **Full summary: `docs/mckinsey-reference.md`.** Use it in place of the PDF.
 - Headline stats (verify with clinician before using on slides):
   - Women spend 25% more of their lives in poor health than men; closing the gap = $1T/yr global GDP by 2040
   - Report framework: Count women → Study women → Care for women → Include all women → Invest in women
@@ -292,6 +292,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 7 | Live ratings: her backend's 0–4 if sent, or a number she says (0–10 → 0–4), both `inferred`; "not a problem" = 0; otherwise she taps. D1 areas only where her quoted words name the area | No invented ratings or areas |
 | Dec 7 | Live check-in: topics appear after "Finish", not during the call | Her backend extracts only at the end; no fake keyword tags |
 | Dec 7 | Live check-ins typed in the app (channel "app") show as a conversation in Check-in detail, like voice calls; mock text messages stay one block | Keeps Sol's side of a live conversation |
+| Dec 6, late | Cut the `#/demo` side-by-side view and the health wrap (Phase 5) | ~3.5 build hours left; live voice + backup matter more for the demo |
+| Dec 6, late | Live check-in is hands-free: after Sol replies (and finishes speaking, when her voice is on) the mic opens again; a long pause ends her turn | Feels like a call, not a walkie-talkie |
 
 ## 12. Open questions
 
@@ -322,8 +324,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now:** Live voice steps 1–3 done on `live-voice` (bridge, adapter, live check-in screen); waiting for Rashmi's OK to start step 4 (recorded session + hidden live/replay switch). Phase 2 steps 1–3 done on `front-end-ui` (not pushed).
-**Next:** 1) Live voice: record one session, replay mode + hidden switch; Rashmi tests the microphone in a real browser 2) Phase 2: Noticed inbox, Profile dot, Home card, SMS thread 3) `#/demo` side-by-side view
+**Now (Dec 6, late):** `live-voice` has everything: Phase 1 + Phase 2 steps 1–3 (from `front-end-ui`) + live voice steps 1–3. Rashmi is testing the live check-in in Chrome. Found: after Sol replies she has to tap again; she wants it hands-free (Sol listens again on her own, a long pause ends her turn). `main` = Phase 1 only. Nothing since Phase 1 is pushed (`front-end-ui` 4 commits ahead of GitHub, `live-voice` 9). "Noticed by your circle" is still a placeholder screen.
+**Next:** 1) Hands-free talking in the live check-in (tonight) 2) Live voice step 4: one recorded session + hidden live/replay switch, the on-stage backup (tonight) 3) Tomorrow: Rashmi's OK to merge `live-voice` → `main` and push; turn Sol's voice on and rehearse the demo path. Only if time: Noticed inbox (Phase 2 step 4); `#/demo` side-by-side and the health wrap are likely cut.
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
@@ -339,7 +341,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 7, ~12:15am:** Live voice step 1 verified with real calls through our bridge (made-up content): demo sign-in and consents, Sol's opening, a typed turn, a spoken clip transcribed word for word, and `/finish` extracting five data points with exact quotes (night sweats, sleep, brain fog, irritability, knee aches). All `severity` values were null, as expected. Test draft discarded. Her backend needs `pip install -r backend/requirements.txt` (adds PyYAML).
 - **Dec 7, ~1am:** Live voice step 2: adapter `frontend/src/services/voiceAdapter.ts` (their check-in → our `CheckIn`; types in `voiceTypes.ts`), live check-ins saved in the browser (`lib/liveCheckIns.ts`, key `sol.checkins.live.v1`) and merged into `getHealthHistory()`. Real backend output saved as `src/data/fixtures/voice-finish-sample.json`; `npm run check:adapter` checks it plus edge cases against the same rules as `check:data`. Checked in the browser: the adapted sample appears in Check-ins, its detail, Trends and Home.
 - **Dec 7, ~2am:** Live voice step 3: live check-in screen at `#/start` (Start on Home), `frontend/src/screens/LiveCheckIn.tsx`. Tap to talk (stops on a pause; bars follow her voice) or type; her line appears when transcribed, then Sol's reply; "Finish" or saying "I'm done" shows what Sol picked up one by one with her quotes, optional 0–4 taps, "Save check-in" → opens the new check-in. Shared bubbles in `components/ChatBubbles.tsx`; voice client `services/voice.ts` (TTS flag `SPEAK_REPLIES`, off); recorder `lib/recorder.ts`. Tested live with her backend (typed path): turn, finish, rating, save, Check-ins update; offline message when her backend is down. Microphone not tested yet (the preview pane has none).
-- **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
+- **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `docs/mckinsey-reference.md`).
 
 ---
 
@@ -390,6 +392,7 @@ CLAUDE.md is the team's shared memory. Teammates read it on GitHub, and you re-r
 
 ### General instructions
 
+- **Updates:** keep them brief. Say plainly where you're unsure and what you need Rashmi to decide, in a line or two.
 - Rashmi is the **designer** on the team. Default to helping with UX flows, UI, front-end prototypes, demo content, and pitch materials unless she says otherwise.
 - **Build from Section 4 (Detailed build instructions).** If it's still TBD, ask before writing code.
 - Check every proposed feature against **Section 7 (MVP scope)**. Push back if it's not needed for the demo.

@@ -38,3 +38,6 @@ reads/
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Local preview settings
+.claude/launch.json
