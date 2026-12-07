@@ -303,7 +303,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - [x] Front-end tooling: Vite + React + TS (Rashmi confirming with the engineer)
 - [ ] Is there a medications screen in the MVP?
 - [ ] Health app integrations: assumed out of scope. Confirm.
-- [ ] Snehal: Sol's opening line says "I'm the HerCircle AI companion"; change the name to Sol in her prompts?
+- [ ] Confirm with Snehal tomorrow: change "HerCircle" to "Sol" in what Sol says: `backend/prompts/onboarding.md` line 2 (greeting: "Introduce yourself as the HerCircle AI companion"), `backend/prompts/base_system.md` line 2 ("You are HerCircle, an AI companion…"), `backend/voice_ai.py` line 15 (urgent safety message: "HerCircle is AI and is not continuously monitored."). Also ask about inferring 0–4 ratings from her words, and "snapping at my kids" being missed as a mood symptom.
 - [ ] Snehal: can `/finish` infer a 0–4 rating from her words? (Today `severity` is set only when she says a number.) If yes, add it as `bother` on each observation; the adapter already reads it.
 - [ ] Snehal: her extraction drops observations whose label isn't word-for-word in the quote (`grounded()` in `voice_ai.py`): "irritable with my kids", "exhausted", "my sleep is broken" and "snapping at my kids" were all lost. Loosen it (e.g. label may be a summary, quote must be exact)?
 - [ ] Groq rate limits: TTS (Orpheus) hit "provider_limit" after 4 replies in a row; the LLM hit 1-minute limits during back-to-back turns. Check limits before the pitch.

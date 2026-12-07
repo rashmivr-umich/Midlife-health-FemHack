@@ -1,5 +1,5 @@
 {
-  "_note": "One real live check-in recorded from Snehal's backend (mvp_1) on Dec 7 2026, the on-stage backup for replay mode. Made-up content (Maya is not a real person), spoken with macOS text-to-speech and transcribed by the backend. Demo account id and prompt hashes removed.",
+  "_note": "One real live check-in recorded from Snehal's backend (mvp_1) on Dec 7 2026, the on-stage backup for replay mode. Made-up content (Maya is not a real person), spoken with macOS text-to-speech and transcribed by the backend. Demo account id and prompt hashes removed. Sol's opening line was renamed from HerCircle to Sol by hand (its recorded audio was removed so voice and text match).",
   "id": "ecc9503d-db99-4102-ad94-ae0c5cc82021",
   "version": 6,
   "state": "review",
@@ -8,7 +8,7 @@
       "id": "e5e00896-197c-4f1c-bd68-51c49f821f77",
       "kind": "ordinary",
       "text": "",
-      "reply": "Hi, I’m the HerCircle AI companion. How have you been feeling today?",
+      "reply": "Hi, I’m Sol, your AI companion. How have you been feeling today?",
       "source": "intro"
     },
     {
