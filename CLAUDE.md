@@ -281,6 +281,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 6 | Supporters never see her words, transcripts or conversations with Sol | Privacy is the story |
 | Dec 6 | "Your circle" is a setting inside a new Profile tab; the supporter experience is a separate view opened by the invite link | Keeps her main tabs about her; supporters never see her app |
 | Dec 6 | Trends "top 3" = highest average rating over the last 4 weeks, ignoring weeks a topic wasn't discussed | Reflects what bothers her most right now |
+| Dec 6 | Supporter screens are built only by `lib/supportView.ts` (one privacy boundary); every supporter screen shows what they can and can't see | Easy to check and explain: "privacy is the story" |
+| Dec 6 | Support ideas follow the areas that stood out (sleep, energy, mood, body), topped up with general ideas, max three; copy in `config/supportTips.ts` | Useful without revealing more than her level allows [needs clinician check] |
 
 ## 12. Open questions
 
@@ -302,12 +304,13 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
   - supporter reports: send (from the page or by SMS reply), list pending, approve or dismiss
   - the weekly SMS nudge to supporters and receiving their replies
 - [ ] Team: Section 4 says supporters get no symptoms or mood and tips never come from her data. The new sharing levels share trends or an overview when she chooses. Confirm, then update Section 4.
-- [ ] Should "Sex, vaginal or bladder changes" ever be shared with supporters? (Proposed: never, at either level.)
+- [ ] Should "Sex, vaginal or bladder changes" ever be shared with supporters? (Built as: never, at either level.)
+- [ ] Clinician: support ideas, conversation starters and the Learn card text in `frontend/src/config/supportTips.ts` [needs clinician check]
 
 ## 13. Status
 
-**Now:** Phase 2, steps 1–2 done (Profile, Your circle, person detail, invite flow); waiting for Rashmi's OK (branch `front-end-ui`, not pushed).
-**Next:** 1) Supporter landing + view, "Preview what they see" 2) Noticed inbox, Profile dot, Home card, SMS thread 3) `#/demo` side-by-side view
+**Now:** Phase 2, steps 1–3 done (Profile, circle, invite flow, supporter page + "Preview what they see"); waiting for Rashmi's OK (branch `front-end-ui`, not pushed).
+**Next:** 1) Noticed inbox, Profile dot, Home card, SMS thread 2) `#/demo` side-by-side view
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
@@ -318,6 +321,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 6, ~9pm:** Summary lines now always name the topic ("Night sweats have been rough three weeks in a row"). D1 renamed "How it's affecting your days", with her own words and areas in the mock data; its drawer lists every week the chart shows. Check-ins tab built: list (date, channel, a line of her words, up to 3 topics) and detail (chat bubbles or her text, "What I picked up", tap a topic to highlight where she said it, doctor-notes state synced with Trends). **Phase 1 complete.** Merged to `main` (~9:15pm).
 - **Dec 6, ~10pm:** Phase 2 step 1: Profile tab (4th tab) with "Your circle" (Sam, Lena, Jordan, made up) and a "Noticed by your circle" entry; person detail with sharing level, how they hear from Sol, "Can send me things they notice", pause, remove, copy invite link. Mock sharing service in `frontend/src/services/partner.ts` (saved in the browser so the demo phones stay in sync).
 - **Dec 6, ~10:30pm:** Phase 2 step 2: invite flow (name + relationship → level → how they hear from Sol → "Copy invite link" → invited). The person is added only when she copies the link; SMS numbers are added by the supporter when they join, not by her.
+- **Dec 6, ~11:15pm:** Phase 2 step 3: supporter page at `#/support/:id` (own layout, no tabs). Invite landing ("Maya invited you…", what you'll / won't see, "Join Maya's circle"); Dashboard level shows topic names with levels and changes in words plus small lines, no quotes; Overview shows one line ("A rough week for sleep."), ideas, "Ask Maya" starters and a Learn card; "Noticed something?" box when allowed; paused and inactive-link states. Her "Preview what Sam sees" renders the same view (note box disabled). Everything a supporter sees is built in `frontend/src/lib/supportView.ts`; F6 is never included.
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
 
 ---

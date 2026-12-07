@@ -10,6 +10,8 @@ import { InviteFlow } from './screens/InviteFlow';
 import { Placeholder } from './screens/Placeholder';
 import { PrepNotes } from './screens/PrepNotes';
 import { Profile } from './screens/Profile';
+import { SupportPreview } from './screens/SupportPreview';
+import { SupporterApp } from './screens/support/SupporterApp';
 import { Trends } from './screens/Trends';
 
 const tabs: Tab[] = ['home', 'trends', 'checkins', 'profile'];
@@ -41,6 +43,9 @@ export default function App() {
   const [first = 'home', second, third, fourth] = path;
   const tab = (tabs.includes(first as Tab) ? first : 'home') as Tab;
 
+  // Supporter page, opened by the invite link: its own layout, none of her tabs
+  if (first === 'support' && second) return <SupporterApp id={second} />;
+
   // Detail screens (no tab bar)
   let detail: ReactNode = null;
   if (first === 'checkin' && second) detail = <CheckInDetail id={second} onBack={back} />;
@@ -48,7 +53,7 @@ export default function App() {
     detail = <Placeholder title="Check-in" body="This is where you'll talk or type about your week. Coming soon." onBack={back} />;
   else if (first === 'prep') detail = <PrepNotes onBack={back} />;
   else if (first === 'profile' && second === 'circle' && third && fourth === 'preview')
-    detail = <Placeholder title="Preview" body="What they see. Coming in the next step." onBack={back} />;
+    detail = <SupportPreview id={third} onBack={back} />;
   else if (first === 'profile' && second === 'circle' && third)
     detail = (
       <CircleMember
