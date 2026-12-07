@@ -59,7 +59,7 @@ def test_fictional_evaluation_fixtures():
             continue
         item = Observation(category="symptom", label=example["label"],
                            presence=example.get("presence", "present"), timing=example.get("timing", "unknown"),
-                           frequency="daily", severity=8, severity_scale="0-10", duration=None, onset=None,
+                           frequency="daily", severity=8, severity_scale="0-10", bother=None, duration=None, onset=None,
                            details=None, evidence=example["text"], turn_id=example["id"])
         rows = grounded([item], [{"id": example["id"], "text": example["text"], "kind": "ordinary"}])
         if example.get("excluded"):
@@ -137,7 +137,7 @@ def test_route_pipeline_with_mocked_provider_and_repository():
             material = json.loads(kwargs["messages"][1]["content"])["patient_turns"]
             value = {"observations": [{
                 "category": "symptom", "label": "hot flashes", "presence": "present", "timing": "current",
-                "frequency": None, "severity": None, "severity_scale": None, "duration": None, "onset": None,
+                "frequency": None, "severity": None, "severity_scale": None, "bother": None, "duration": None, "onset": None,
                 "details": None, "evidence": material[0]["text"], "turn_id": material[0]["id"],
             }]}
             content = json.dumps(value)

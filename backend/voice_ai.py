@@ -89,7 +89,9 @@ def grounded(observations, turns):
         severity = item.severity if item.severity is not None and re.search(rf"\b{item.severity}\b", excerpt) else None
         fields = {field: value if value and value.lower() in excerpt.lower() else None
                   for field in ("frequency", "duration", "onset", "details") if (value := getattr(item, field)) is not None}
-        accepted.append(item.model_copy(update={"timing": timing, "severity": severity, "severity_scale": scale, **fields}))
+        bother = item.bother if item.presence == "present" else None
+        accepted.append(item.model_copy(update={"timing": timing, "severity": severity, "severity_scale": scale,
+                                                "bother": bother, **fields}))
     return accepted
 
 

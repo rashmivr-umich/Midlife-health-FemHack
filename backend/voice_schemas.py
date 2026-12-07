@@ -34,6 +34,9 @@ class Observation(Strict):
     frequency: str | None = Field(max_length=120)
     severity: int | None = Field(ge=0, le=100)
     severity_scale: str | None = Field(max_length=30)
+    # How much it bothers her, inferred from her words: 0 not at all, 1 a little, 2 some, 3 a lot,
+    # 4 extremely. Null when her words don't make it clear (never guessed).
+    bother: int | None = Field(ge=0, le=4)
     duration: str | None = Field(max_length=120)
     onset: str | None = Field(max_length=120)
     details: str | None = Field(max_length=500)
