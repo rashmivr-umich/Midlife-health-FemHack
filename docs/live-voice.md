@@ -1,27 +1,27 @@
 # Live voice: running Snehal's backend with our front-end
 
-Branch `live-voice`. Our app talks to Snehal's voice backend (branch `mvp_1`: FastAPI, Supabase, Groq)
+Branch `live-voice`. Our app talks to Snehal's voice backend (her branch `mvp_1`, run from our branch `sol-conversation-flow`: FastAPI, Supabase, Groq)
 through a dev-only bridge in the Vite dev server (`frontend/dev/voiceProxy.ts`). The bridge signs in the
 made-up demo patient on the server side, so no keys or passwords reach the browser.
 
 ## One-time setup
 
-1. Her backend, checked out next to this repo (not inside it):
+1. Her backend, on our branch `sol-conversation-flow` (made from her `mvp_1`), checked out next to this repo (not inside it). All backend changes go on that branch as small commits for Snehal to review; it is never merged without her.
    ```sh
-   git worktree add --detach ../hercircle-backend origin/mvp_1
-   cd ../hercircle-backend
+   git worktree add ../sol-conversation-flow sol-conversation-flow
+   cd ../sol-conversation-flow
    python3.12 -m venv .venv
    .venv/bin/pip install -r backend/requirements.txt   # includes PyYAML, which the root file misses
-   ln -s "$(cd ../'FemHack Dallas 2026' && pwd)/.env" .env   # shares our repo-root .env
+   ln -s "$(cd ../'FemHack Dallas 2026' && pwd)/.env" .env   # shares our repo-root .env (gitignored there too)
    ```
-   To pick up her latest changes: `git -C ../hercircle-backend fetch && git -C ../hercircle-backend checkout --detach origin/mvp_1`.
+   To pick up Snehal's latest: `git -C ../sol-conversation-flow fetch && git -C ../sol-conversation-flow merge origin/mvp_1` (ask first).
 2. Fill in the repo-root `.env` (names in `.env.example`, "Live voice" section). Get values from the team.
 
 ## Every time
 
 ```sh
 # Terminal 1: her backend
-cd ../hercircle-backend && .venv/bin/uvicorn backend.main:create_app --factory --port 8000
+cd ../sol-conversation-flow && .venv/bin/uvicorn backend.main:create_app --factory --port 8000
 
 # Terminal 2: our app
 cd frontend && npm run dev
