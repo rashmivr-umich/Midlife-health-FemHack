@@ -25,3 +25,10 @@ def test_bother_dropped_when_absent():
     text = "No hot flashes this week."
     rows = grounded([obs("hot flashes", "No hot flashes", presence="absent")], [{"id": "t1", "text": text, "kind": "ordinary"}])
     assert rows[0].bother is None
+
+
+def test_irritability_kept_as_mood_with_her_words():
+    text = "I keep snapping at my kids."
+    rows = grounded([obs("snapping at my kids", "snapping at my kids", category="mood")],
+                    [{"id": "t1", "text": text, "kind": "ordinary"}])
+    assert rows[0].category == "mood" and rows[0].label == "snapping at my kids"
