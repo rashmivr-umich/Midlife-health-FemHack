@@ -7,12 +7,13 @@ import type { IconName } from '@coinbase/cds-common/types/IconName';
 /** Space screens leave at the bottom so the floating tab bar never covers content. */
 export const TAB_BAR_SPACE = 112;
 
-export type Tab = 'home' | 'trends' | 'checkins';
+export type Tab = 'home' | 'trends' | 'checkins' | 'profile';
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
   { id: 'trends', label: 'Trends', icon: 'chartLine' },
   { id: 'checkins', label: 'Check-ins', icon: 'chatBubble' },
+  { id: 'profile', label: 'Profile', icon: 'profile' },
 ];
 
 export function TabBar({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {

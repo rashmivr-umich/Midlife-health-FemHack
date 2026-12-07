@@ -1,58 +1,87 @@
 // Simple screen switching with the URL hash, so the browser back button works.
-import { useEffect, useState } from 'react';
+// Her app: #/home, #/trends, #/checkins, #/profile (tabs), plus detail screens.
+import { useEffect, useState, type ReactNode } from 'react';
 import { TAB_BAR_SPACE, TabBar, type Tab } from './components/TabBar';
 import { CheckInDetail } from './screens/CheckInDetail';
 import { CheckIns } from './screens/CheckIns';
+import { CircleMember } from './screens/CircleMember';
 import { Home } from './screens/Home';
 import { Placeholder } from './screens/Placeholder';
-import { Trends } from './screens/Trends';
 import { PrepNotes } from './screens/PrepNotes';
+import { Profile } from './screens/Profile';
+import { Trends } from './screens/Trends';
 
-type Screen = Tab | 'start' | 'prep' | 'checkin';
-const screens: Screen[] = ['home', 'trends', 'checkins', 'start', 'prep', 'checkin'];
-type Route = { screen: Screen; id: string | null };
+const tabs: Tab[] = ['home', 'trends', 'checkins', 'profile'];
 
-/** "#/trends" → trends; "#/checkin/ci_010" → one check-in. */
-function readHash(): Route {
-  const [s, id] = window.location.hash.replace('#/', '').split('/') as [Screen, string | undefined];
-  if (s === 'checkin') return id ? { screen: s, id: decodeURIComponent(id) } : { screen: 'checkins', id: null };
-  return { screen: screens.includes(s) ? s : 'home', id: null };
+/** The hash split into parts: "#/profile/circle/sup_sam" → ["profile", "circle", "sup_sam"]. */
+function readPath(): string[] {
+  return window.location.hash
+    .replace(/^#\/?/, '')
+    .split('/')
+    .filter(Boolean)
+    .map((p) => decodeURIComponent(p));
 }
 
 export default function App() {
-  const [{ screen, id }, setRoute] = useState<Route>(readHash);
+  const [path, setPath] = useState<string[]>(readPath);
 
   useEffect(() => {
     const onHash = () => {
-      setRoute(readHash());
+      setPath(readPath());
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const go = (s: Screen) => (window.location.hash = `#/${s}`);
-  const openCheckIn = (checkInId: string) => (window.location.hash = `#/checkin/${encodeURIComponent(checkInId)}`);
+  const go = (...parts: string[]) => (window.location.hash = `#/${parts.map(encodeURIComponent).join('/')}`);
   const back = () => window.history.back();
-  const isTab = screen === 'home' || screen === 'trends' || screen === 'checkins';
+
+  const [first = 'home', second, third, fourth] = path;
+  const tab = (tabs.includes(first as Tab) ? first : 'home') as Tab;
+
+  // Detail screens (no tab bar)
+  let detail: ReactNode = null;
+  if (first === 'checkin' && second) detail = <CheckInDetail id={second} onBack={back} />;
+  else if (first === 'start')
+    detail = <Placeholder title="Check-in" body="This is where you'll talk or type about your week. Coming soon." onBack={back} />;
+  else if (first === 'prep') detail = <PrepNotes onBack={back} />;
+  else if (first === 'profile' && second === 'circle' && third && fourth === 'preview')
+    detail = <Placeholder title="Preview" body="What they see. Coming in the next step." onBack={back} />;
+  else if (first === 'profile' && second === 'circle' && third)
+    detail = (
+      <CircleMember
+        id={third}
+        onBack={back}
+        onPreview={() => go('profile', 'circle', third, 'preview')}
+        onRemoved={() => window.location.replace('#/profile')}
+      />
+    );
+  else if (first === 'profile' && second === 'invite')
+    detail = <Placeholder title="Invite someone" body="Coming in the next step." onBack={back} />;
+  else if (first === 'profile' && second === 'noticed')
+    detail = <Placeholder title="Noticed by your circle" body="Coming in a later step." onBack={back} />;
+
+  // Tab screens (anything else falls back to Home)
+  const tabScreen: Record<Tab, () => ReactNode> = {
+    home: () => <Home onStart={() => go('start')} onPrepNotes={() => go('prep')} />,
+    trends: () => <Trends onPrepNotes={() => go('prep')} />,
+    checkins: () => <CheckIns onOpen={(id) => go('checkin', id)} />,
+    profile: () => (
+      <Profile
+        onOpenPerson={(id) => go('profile', 'circle', id)}
+        onInvite={() => go('profile', 'invite')}
+        onNoticed={() => go('profile', 'noticed')}
+      />
+    ),
+  };
+  const isTab = detail === null;
+  const screen = detail ?? tabScreen[tab]();
 
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ flex: 1, paddingBottom: isTab ? TAB_BAR_SPACE : 0 }}>
-        {screen === 'home' && <Home onStart={() => go('start')} onPrepNotes={() => go('prep')} />}
-        {screen === 'trends' && <Trends onPrepNotes={() => go('prep')} />}
-        {screen === 'checkins' && <CheckIns onOpen={openCheckIn} />}
-        {screen === 'checkin' && id && <CheckInDetail id={id} onBack={back} />}
-        {screen === 'start' && (
-          <Placeholder
-            title="Check-in"
-            body="This is where you'll talk or type about your week. Coming soon."
-            onBack={back}
-          />
-        )}
-        {screen === 'prep' && <PrepNotes onBack={back} />}
-      </div>
-      {isTab && <TabBar active={screen} onChange={go} />}
+      <div style={{ flex: 1, paddingBottom: isTab ? TAB_BAR_SPACE : 0 }}>{screen}</div>
+      {isTab && <TabBar active={tab} onChange={(t) => go(t)} />}
     </div>
   );
 }
