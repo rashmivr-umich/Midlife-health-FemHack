@@ -15,6 +15,7 @@ import { HStack, VStack } from '@coinbase/cds-web/layout';
 import { Pressable } from '@coinbase/cds-web/system/Pressable';
 import { Icon } from '@coinbase/cds-web/icons/Icon';
 import { Avatar } from '../components/Avatar';
+import { reminderLine, useReach } from '../lib/reach';
 import { getHealthHistory } from '../services/health';
 import { findSupporter, pendingReports, useCircle } from '../services/partner';
 
@@ -28,6 +29,7 @@ function greeting(now: Date) {
 export function Home({ onStart, onPrepNotes, onNoticed }: { onStart: () => void; onPrepNotes: () => void; onNoticed: () => void }) {
   const [data, setData] = useState<HealthHistory | null>(null);
   const circle = useCircle();
+  const reach = useReach();
   const pending = pendingReports(circle);
   const from = pending[0] ? (findSupporter(circle, pending[0].supporter_id)?.name ?? 'Someone') : null;
   const [snoozed, setSnoozed] = useState(false);
@@ -67,7 +69,7 @@ export function Home({ onStart, onPrepNotes, onNoticed }: { onStart: () => void;
             {snoozed ? (
               <VStack gap={1}>
                 <Label>Today's check-in</Label>
-                <Serif as="h2" font="title1">Okay, I'll check in tomorrow.</Serif>
+                <Serif as="h2" font="title1">{reminderLine(reach)}</Serif>
                 <Text font="body" color="fgMuted">No pressure. It'll be here whenever you're ready.</Text>
               </VStack>
             ) : (

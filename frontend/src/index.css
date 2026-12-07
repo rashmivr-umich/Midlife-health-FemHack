@@ -55,6 +55,39 @@ body {
   white-space: nowrap;
 }
 
+/* ---- How Sol reaches you: small text link and day chips ---- */
+.link-button {
+  all: unset;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(184, 67, 0);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link-button:focus-visible,
+.day-chip:focus-visible {
+  outline: 2px solid #ff6a1a;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.day-chip {
+  font: 600 13px 'DM Sans Variable', system-ui, sans-serif;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 8px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 17, 17, 0.18);
+  background: #fff;
+  color: rgb(17, 17, 17);
+  cursor: pointer;
+}
+.day-chip[data-on='true'] {
+  background: rgb(17, 17, 17);
+  border-color: rgb(17, 17, 17);
+  color: #fff;
+}
+
 /* ---- Doctor summary, her phone view: highlight cards + collapsed sections ---- */
 .print-only {
   display: none;

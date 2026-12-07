@@ -12,20 +12,25 @@ import { FadeIn } from '../components/FadeIn';
 import { levelName, levelShort, neverShared, statusWord } from '../lib/sharing';
 import { getHealthHistory } from '../services/health';
 import { resetDemo } from '../lib/demo';
+import { reachChannels, scheduleWords, useReach } from '../lib/reach';
 import { activeSupporters, findSupporter, pendingReports, useCircle } from '../services/partner';
 
 export function Profile({
   onOpenPerson,
   onInvite,
   onNoticed,
+  onReach,
 }: {
   onOpenPerson: (id: string) => void;
   onInvite: () => void;
   onNoticed: () => void;
+  onReach: () => void;
 }) {
   const [name, setName] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const circle = useCircle();
+  const reach = useReach();
+  const preferred = reachChannels.find((c) => c.id === reach.preferred)!;
 
   useEffect(() => {
     getHealthHistory().then((d) => setName(d.profile.name));
@@ -44,6 +49,20 @@ export function Profile({
             <Text font="label2" color="fgMuted">Profile</Text>
           </VStack>
         </HStack>
+      </FadeIn>
+
+      {/* How Sol reaches you */}
+      <FadeIn delay={0.03}>
+        <Pressable onClick={onReach} background="bg" borderRadius={600} style={{ width: '100%' }} aria-label={`How Sol reaches you. ${preferred.name}, ${scheduleWords(reach)}.`}>
+          <HStack gap={1.5} alignItems="center" padding={3} width="100%">
+            <VStack gap={0.5} flexGrow={1} alignItems="flex-start">
+              <Text as="h2" font="title3">How Sol reaches you</Text>
+              <Text font="label2" color="fgMuted">{`${preferred.name} · ${scheduleWords(reach)}`}</Text>
+            </VStack>
+            <Icon name={preferred.icon} size="s" color="fg" />
+            <Icon name="caretRight" size="s" color="fgMuted" />
+          </HStack>
+        </Pressable>
       </FadeIn>
 
       {/* Your circle */}
@@ -123,7 +142,7 @@ export function Profile({
           <VStack gap={1} background="bg" borderRadius={600} padding={2} width="100%">
             <Text font="label1">Reset the demo?</Text>
             <Text font="label2" color="fgMuted">
-              Clears check-ins saved on this device, doctor-notes choices and circle changes. Sam's note comes back.
+              Clears check-ins saved on this device, doctor-notes choices, circle changes and how Sol reaches you. Sam's note comes back.
             </Text>
             <HStack gap={1}>
               <Button variant="primary" compact onClick={resetDemo}>Reset</Button>

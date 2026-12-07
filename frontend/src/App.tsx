@@ -11,6 +11,8 @@ import { LiveCheckIn } from './screens/LiveCheckIn';
 import { Noticed } from './screens/Noticed';
 import { PrepNotes } from './screens/PrepNotes';
 import { Profile } from './screens/Profile';
+import { Reach } from './screens/Reach';
+import { SlackPreview } from './screens/SlackPreview';
 import { SupportPreview } from './screens/SupportPreview';
 import { SupporterApp } from './screens/support/SupporterApp';
 import { SupporterSms } from './screens/support/SupporterSms';
@@ -79,6 +81,8 @@ export default function App() {
         onDone={(id) => window.location.replace(`#/profile/circle/${encodeURIComponent(id)}`)}
       />
     );
+  else if (first === 'profile' && second === 'reach' && third === 'slack') detail = <SlackPreview onBack={back} />;
+  else if (first === 'profile' && second === 'reach') detail = <Reach onBack={back} onSlackPreview={() => go('profile', 'reach', 'slack')} />;
   else if (first === 'profile' && second === 'noticed')
     detail = <Noticed onBack={back} />;
 
@@ -92,6 +96,7 @@ export default function App() {
         onOpenPerson={(id) => go('profile', 'circle', id)}
         onInvite={() => go('profile', 'invite')}
         onNoticed={() => go('profile', 'noticed')}
+        onReach={() => go('profile', 'reach')}
       />
     ),
   };
