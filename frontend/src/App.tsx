@@ -7,6 +7,7 @@ import { CheckIns } from './screens/CheckIns';
 import { CircleMember } from './screens/CircleMember';
 import { Home } from './screens/Home';
 import { InviteFlow } from './screens/InviteFlow';
+import { LiveCheckIn } from './screens/LiveCheckIn';
 import { Placeholder } from './screens/Placeholder';
 import { PrepNotes } from './screens/PrepNotes';
 import { Profile } from './screens/Profile';
@@ -50,7 +51,7 @@ export default function App() {
   let detail: ReactNode = null;
   if (first === 'checkin' && second) detail = <CheckInDetail id={second} onBack={back} />;
   else if (first === 'start')
-    detail = <Placeholder title="Check-in" body="This is where you'll talk or type about your week. Coming soon." onBack={back} />;
+    detail = <LiveCheckIn onExit={back} onSaved={(id) => window.location.replace(`#/checkin/${encodeURIComponent(id)}`)} />;
   else if (first === 'prep') detail = <PrepNotes onBack={back} />;
   else if (first === 'profile' && second === 'circle' && third && fourth === 'preview')
     detail = <SupportPreview id={third} onBack={back} />;

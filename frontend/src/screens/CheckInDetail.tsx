@@ -10,7 +10,8 @@ import { Text } from '@coinbase/cds-web/typography/Text';
 import { useReducedMotion } from 'framer-motion';
 import { Label } from '../brand/Label';
 import { Serif } from '../brand/Serif';
-import { colors, fonts } from '../brand/tokens';
+import { colors } from '../brand/tokens';
+import { HerBubble, SolBubble } from '../components/ChatBubbles';
 import { FadeIn } from '../components/FadeIn';
 import { NotesToggle } from '../components/NotesToggle';
 import type { CheckIn } from '../data/types';
@@ -90,27 +91,15 @@ export function CheckInDetail({ id, onBack }: { id: string; onBack: () => void }
       {/* Her words */}
       <FadeIn delay={0.05}>
         <div ref={wordsRef}>
-          {c.channel === 'voice' ? (
+          {c.channel !== 'text' ? (
             <VStack as="ol" aria-label="The conversation" gap={1.5} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {c.transcript.map((line, i) =>
                 line.speaker === 'agent' ? (
-                  <li key={i} style={{ alignSelf: 'flex-start', maxWidth: '82%' }}>
-                    <span className="sr-only">Sol: </span>
-                    <div style={{ border: '1px solid rgba(17,17,17,0.1)', borderRadius: '18px 18px 18px 6px', padding: '8px 12px' }}>
-                      <Text font="label2" color="fgMuted" style={{ fontFamily: fonts.sans, fontSize: 14, fontWeight: 400, lineHeight: 1.4 }}>
-                        {line.text}
-                      </Text>
-                    </div>
-                  </li>
+                  <SolBubble key={i}>{line.text}</SolBubble>
                 ) : (
-                  <li key={i} style={{ alignSelf: 'flex-end', maxWidth: '86%' }}>
-                    <span className="sr-only">{'You: '}</span>
-                    <div style={{ background: colors.paper, borderRadius: '20px 20px 6px 20px', padding: '10px 14px' }}>
-                      <Serif font="body">
-                        <Marked text={line.text} phrases={phrases} />
-                      </Serif>
-                    </div>
-                  </li>
+                  <HerBubble key={i}>
+                    <Marked text={line.text} phrases={phrases} />
+                  </HerBubble>
                 ),
               )}
             </VStack>
