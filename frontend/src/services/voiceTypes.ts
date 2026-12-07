@@ -44,7 +44,7 @@ export type VoiceObservation = {
   /** Exact quote from the turn named by turn_id (checked by their backend). */
   evidence: string | null;
   turn_id: string | null;
-  /** Not in their backend yet: a 0–4 rating inferred from her words, if Snehal adds it. */
+  /** 0–4 rating their backend inferred from her words (branch sol-conversation-flow); null if unclear. */
   bother?: number | null;
 };
 

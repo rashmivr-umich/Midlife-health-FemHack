@@ -2,9 +2,9 @@
 // Rules: her words stay exact; anything their output doesn't give us stays null; nothing is guessed.
 // - Topics F1–F6 come from a fixed table (category + her label). Anything that doesn't fit is
 //   left out and listed in `unmapped`, never forced into a topic.
-// - bother: from an inferred 0–4 rating if their backend sends one ("inferred"), or from a number
-//   she said out loud (0–10 converted to 0–4, "inferred"). Otherwise null until she taps
-//   (applyTappedRatings, "tapped").
+// - bother: from a number she said out loud (0–10 converted to 0–4), else the 0–4 rating their
+//   backend inferred from her words; both "inferred". Otherwise null until she taps
+//   (applyTappedRatings, "tapped"): the tap fallback is only asked for topics left empty.
 // - D1 areas: only where her own quoted words name the area (work, family, friends, exercise, home).
 // - F7, period, context, highlight: not in their output, so null.
 // Only `import type` here, so `node scripts/check-adapter.ts` can run this file directly.
@@ -19,7 +19,7 @@ const byWords: [TopicCode, RegExp][] = [
   ['F6', /vagina|dryness|\bsex\b|libido|intercourse|bladder|urin|\bpee\b|leak/i],
   ['F2', /sleep|insomnia|waking up|wake up|woke up|awake/i],
   ['F4', /fog|forget|memory|concentrat|focus|tired|fatigue|exhaust|energy|drained|worn out|wiped out/i],
-  ['F3', /mood|irritab|anxi|sad|teary|cry|depress|angry|anger|rage|panic|snap/i],
+  ['F3', /mood|irritab|short[- ]tempered|\btemper\b|annoy|anxi|sad|teary|cry|depress|angry|anger|rage|panic|snap/i],
   ['F5', /ache|pain|joint|knee|headache|migraine|weight|breast|skin|hair|bloat|palpitation|dizz/i],
 ];
 
@@ -28,8 +28,12 @@ const byCategory: Partial<Record<VoiceObservation['category'], TopicCode>> = {
   cognition: 'F4',
 };
 
+// Irritability filed under people or daily life ("snapping at my kids") is still a mood change
+const IRRITABLE = /snap|irritab|short[- ]tempered|\btemper\b|annoy|lash(ing)? out/i;
+
 /** Which of our topics an observation belongs to, or null if none fits. */
 export function topicFor(o: VoiceObservation): TopicCode | null {
+  if (['relationships', 'daily_activity', 'work'].includes(o.category) && IRRITABLE.test(o.label)) return 'F3';
   if (!['symptom', 'sleep', 'mood', 'cognition'].includes(o.category)) return null;
   const words = `${o.label} ${o.evidence ?? ''}`;
   // Sweats reported under sleep still belong to F1
@@ -51,7 +55,14 @@ export const areasIn = (quote: string): ImpactArea[] => areaWords.filter(([, re]
 
 /** A 0–4 rating, only from what their backend actually gives us. */
 function ratingFrom(o: VoiceObservation): Bother | null {
+  const spoken = spokenRating(o);
+  if (spoken !== null) return spoken;
   if (typeof o.bother === 'number' && Number.isInteger(o.bother) && o.bother >= 0 && o.bother <= 4) return o.bother as Bother;
+  return null;
+}
+
+/** A number she said ("about a 7 out of 10"), converted to 0–4. */
+function spokenRating(o: VoiceObservation): Bother | null {
   if (o.severity === null || !o.severity_scale) return null;
   const max = Number(o.severity_scale.replace('–', '-').split('-')[1]);
   if (!Number.isFinite(max) || max <= 0 || o.severity < 0 || o.severity > max) return null;

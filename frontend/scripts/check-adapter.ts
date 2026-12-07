@@ -63,6 +63,24 @@ expect(!e.topics.F1.evidence.includes('drenched every night'), 'edge: unquoted e
 expect(e.channel === 'app', 'edge: typed only → app');
 expect(checkCheckIn(e).length === 0, `edge: data rules ${checkCheckIn(e).join('; ')}`);
 
+// 3. Irritability under "relationships", inferred rating vs. a spoken number, tap only where empty
+const words2 = "Rough week, I'm exhausted. I keep snapping at my kids. Knee pain was a 4 out of 0-10. Some headaches.";
+const edge2 = toCheckIn({
+  id: 'edge1111-0000-0000-0000-000000000000', created_at: '2026-12-07T10:00:00Z', state: 'review', version: 2,
+  turns: [{ id: 't1', text: words2, source: 'typed', reply: 'Thanks.', kind: 'ordinary' }],
+  observations: [
+    obs({ label: 'exhausted', evidence: "Rough week, I'm exhausted", bother: 3 }),
+    obs({ category: 'relationships', label: 'snapping at my kids', evidence: 'snapping at my kids', bother: 2 }),
+    obs({ label: 'Knee pain', evidence: 'Knee pain was a 4 out of 0-10', severity: 4, severity_scale: '0-10', bother: 3 }),
+  ],
+});
+const e2 = edge2.checkIn;
+expect(e2.topics.F3.present === true && e2.topics.F3.bother === 2, 'edge2: "snapping at my kids" (relationships) → F3, inferred 2');
+expect(e2.topics.F4.bother === 3 && e2.topics.F4.bother_source === 'inferred', 'edge2: "rough week, I\'m exhausted" → F4, inferred 3');
+expect(e2.topics.F5.bother === 2, `edge2: spoken 4/10 wins over inferred 3 → 2 (got ${e2.topics.F5.bother})`);
+expect(!edge2.needsRating.some((c) => c === 'F3' || c === 'F4' || c === 'F5'), 'edge2: no tap asked for rated topics');
+expect(checkCheckIn(e2).length === 0, `edge2: data rules ${checkCheckIn(e2).join('; ')}`);
+
 if (fails.length) {
   console.error(`Adapter check failed (${fails.length}):\n- ${fails.join('\n- ')}`);
   process.exit(1);
