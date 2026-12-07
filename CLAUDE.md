@@ -358,7 +358,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Merged (Dec 7, ~8:30am):** `live-voice` fast-forwarded into `main` (7072987) and pushed; build, data checks and all screens OK on main. Work continues on `live-voice`.
+**Merged (Dec 7, ~11:30am):** `live-voice` fast-forwarded into `main` (9e7cc08) and pushed; build, data checks and all screens OK on main. Work continues on `live-voice`.
 **Now (Dec 7, ~8am):** Phase 2 step 4 done on `live-voice`: "Noticed by your circle" inbox, Profile dot + Home card, Sam's SMS thread (`#/support/sup_sam/sms`), Reset demo. Seed: one pending note from Sam (Dec 1).
 **Earlier (Dec 7, ~7am):** Phase 3 doctor summary revised on `live-voice` ("Prep my notes" → `#/prep`): phone view = 3 highlight cards + collapsed sections; print = full one-page document (measured ~9.7 of 10.1 in; not re-checked with a real ⌘P yet; `docs/previews/` images are from before this change). Live check-in: Sol's 5-question flow, auto-ends and auto-saves (undo, delete). `live-voice` and `sol-conversation-flow` pushed, nothing merged.
 **Next:** 1) Payal checks `config/doctorSummary.ts` (clinical terms, groups, "Worth discussing") 2) Rashmi tests hands-free with the real mic in Chrome 3) Snehal reviews `sol-conversation-flow`; then merge `live-voice` → `main` (her OK), turn Sol's voice on, rehearse
