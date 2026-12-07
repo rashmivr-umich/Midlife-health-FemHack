@@ -29,6 +29,7 @@ class ConversationSettings(BaseModel):
     stt_requests_per_minute: int = Field(gt=0)
     turns_per_minute: int = Field(gt=0)
     tts_requests_per_minute: int = Field(gt=0)
+    max_questions: int = Field(default=5, ge=1, le=10)  # Sol's questions before "Anything else?"
 
 
 class AISettings(BaseModel):

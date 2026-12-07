@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 
 from fastapi import Request, Response
 
+from backend.conversation_flow import closing, next_step
 from backend.repository import APIError
 from backend.voice_ai import context_for, completion, grounded, local_reply, system_prompt, URGENT, RESTRICTED
 from backend.voice_schemas import Confirmation, Extraction, Reply, TurnInput
@@ -45,8 +46,15 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
     async def reply(request, repo, text, turns, prompt_bundle):
         fixed = local_reply(text)
         if fixed:
-            return fixed
+            return fixed, "safety"
         config = prompt_bundle.settings
+        flow = next_step(text, turns, config.conversation.max_questions) if turns else None
+        if flow:
+            step, fixed_text = flow
+            if step == "closing":
+                profile = await repo.profile()
+                fixed_text = closing(profile.preferred_name if profile else None)
+            return Reply(text=fixed_text, disposition="ordinary"), step
         limiter.take(repo.actor, "llm", config.conversation.turns_per_minute)
         consents = await repo.consents()
         history = (await repo.confirmed_context(config.conversation.recent_confirmed_records)
@@ -60,18 +68,19 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
             answer, _ = await completion(ai, settings.llm_model or config.llm_model,
                                          system_prompt(prompt_bundle, names), context, Reply)
         if answer.disposition == "urgent":
-            return Reply(text=URGENT, disposition="urgent")
+            return Reply(text=URGENT, disposition="urgent"), "safety"
         if answer.disposition == "restricted":
-            return Reply(text=RESTRICTED, disposition="restricted")
+            return Reply(text=RESTRICTED, disposition="restricted"), "safety"
         if (len(answer.text) > config.conversation.max_tts_characters or answer.text.count("?") != 1
                 or not answer.text.endswith("?") or any(t.get("reply") == answer.text for t in turns)):
             return Reply(text="What else about how you have been feeling would you like to mention?",
-                         disposition="ordinary")
-        return answer
+                         disposition="ordinary"), "question"
+        return answer, "question"
 
-    def turn(text, source, answer):
+    def turn(text, source, reply_and_step):
+        answer, step = reply_and_step
         return {"id": str(uuid4()), "text": text, "source": source,
-                "reply": answer.text, "kind": answer.disposition}
+                "reply": answer.text, "kind": answer.disposition, "step": step, "ends": step == "closing"}
 
     def prompt_versions(prompt_bundle):
         return {name: prompt.sha256 for name, prompt in prompt_bundle.prompts.items()}

@@ -14,3 +14,4 @@ conversation:
   stt_requests_per_minute: 6
   turns_per_minute: 6
   tts_requests_per_minute: 3
+  max_questions: 5  # Sol's questions (opening included) before "Anything else you'd like to add?"
