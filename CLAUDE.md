@@ -296,6 +296,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - [x] Front-end tooling: Vite + React + TS (Rashmi confirming with the engineer)
 - [ ] Is there a medications screen in the MVP?
 - [ ] Health app integrations: assumed out of scope. Confirm.
+- [ ] Snehal: Sol's opening line says "I'm the HerCircle AI companion"; change the name to Sol in her prompts?
+- [ ] Snehal: can `/finish` infer a 0–4 rating from her words? (Today `severity` is set only when she says a number.)
 - [ ] Which AI model does the agent use? Snehal's backend calls **Groq** (Whisper, GPT-OSS 120B, Orpheus), not Grok. Confirm, and whether `CONCENTRATE_API_KEY` stays
 - [ ] Clinician: confirm the doctor-suggestion trigger and wording in `insightRules.ts`
 - [ ] Engineer: confirm the agent's output matches `frontend/src/data/types.ts` (new: `duration_sec`, `D1.evidence`, `D1.areas`; every evidence quote must sit inside one of her transcript lines)
@@ -314,7 +316,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now:** Live voice step 1 on `live-voice`: her backend installed next to the repo, dev bridge built; waiting for env values in `.env` to test a real turn. Phase 2 steps 1–3 done on `front-end-ui` (not pushed).
+**Now:** Live voice step 1 done on `live-voice`: a real conversation runs end to end through our dev bridge; waiting for Rashmi's OK to start step 2 (adapter + history merge). Phase 2 steps 1–3 done on `front-end-ui` (not pushed).
 **Next:** 1) Live voice: test a turn, then adapter + history merge, live check-in screen, recorded replay 2) Phase 2: Noticed inbox, Profile dot, Home card, SMS thread 3) `#/demo` side-by-side view
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
@@ -328,6 +330,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 6, ~10:30pm:** Phase 2 step 2: invite flow (name + relationship → level → how they hear from Sol → "Copy invite link" → invited). The person is added only when she copies the link; SMS numbers are added by the supporter when they join, not by her.
 - **Dec 6, ~11:15pm:** Phase 2 step 3: supporter page at `#/support/:id` (own layout, no tabs). Invite landing ("Maya invited you…", what you'll / won't see, "Join Maya's circle"); Dashboard level shows topic names with levels and changes in words plus small lines, no quotes; Overview shows one line ("A rough week for sleep."), ideas, "Ask Maya" starters and a Learn card; "Noticed something?" box when allowed; paused and inactive-link states. Her "Preview what Sam sees" renders the same view (note box disabled). Everything a supporter sees is built in `frontend/src/lib/supportView.ts`; F6 is never included.
 - **Dec 6, ~11:45pm:** Live voice step 1 (branch `live-voice`): Snehal's backend checked out at `../hercircle-backend` (git worktree, Python venv, shares our `.env`). Dev-only bridge `frontend/dev/voiceProxy.ts` signs in the demo patient server-side and forwards only check-in calls; `/api/sol/status` lists missing env names. Run steps in `docs/live-voice.md`. TTS stays off while testing. Ratings: tap fallback for now; if Snehal's `/finish` infers 0–4, use it as `inferred`.
+- **Dec 7, ~12:15am:** Live voice step 1 verified with real calls through our bridge (made-up content): demo sign-in and consents, Sol's opening, a typed turn, a spoken clip transcribed word for word, and `/finish` extracting five data points with exact quotes (night sweats, sleep, brain fog, irritability, knee aches). All `severity` values were null, as expected. Test draft discarded. Her backend needs `pip install -r backend/requirements.txt` (adds PyYAML).
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
 
 ---

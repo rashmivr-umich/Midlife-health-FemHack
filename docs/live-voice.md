@@ -11,7 +11,7 @@ made-up demo patient on the server side, so no keys or passwords reach the brows
    git worktree add --detach ../hercircle-backend origin/mvp_1
    cd ../hercircle-backend
    python3.12 -m venv .venv
-   .venv/bin/pip install -r requirements.txt
+   .venv/bin/pip install -r backend/requirements.txt   # includes PyYAML, which the root file misses
    ln -s "$(cd ../'FemHack Dallas 2026' && pwd)/.env" .env   # shares our repo-root .env
    ```
    To pick up her latest changes: `git -C ../hercircle-backend fetch && git -C ../hercircle-backend checkout --detach origin/mvp_1`.
