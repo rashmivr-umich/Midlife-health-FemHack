@@ -275,6 +275,11 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 6 | D1 shown as "How it's affecting your days"; data adds `D1.evidence` (her words) and `D1.areas` (work, family, social, exercise, home) | Concrete effects she recognizes instead of a bare rating |
 | Dec 6 | Topic drawer lists every week the chart shows a point for; heading is "What you said" only when every entry is a quote | List and chart always match |
 | Dec 6 | Check-ins: her words first and clean; tapping a topic highlights the exact phrase; check-in length stored as `duration_sec` | Shows where each data point came from without cluttering her words |
+| Dec 6 | Sharing works by link: she creates an invite link and sends it; the supporter accepts it | She stays in control of who's in; no searching for users |
+| Dec 6 | Two sharing levels, her choice per person: "Share dashboard" ("They see your trends, plus ideas for how to support you.") and "Share overview" ("They get a simple overview of how you've been, plus ideas for how to support you.": one short line like "A rough week for sleep and energy," no topic-by-topic trends) | Different people need different amounts of detail |
+| Dec 6 | Supporters can text back things they notice; labeled as theirs ("Sam noticed…"), she approves before it enters her record, and she can turn it off per person | Adds an outside view without taking control away from her |
+| Dec 6 | Supporters never see her words, transcripts or conversations with Sol | Privacy is the story |
+| Dec 6 | "Your circle" is a setting inside a new Profile tab; the supporter experience is a separate view opened by the invite link | Keeps her main tabs about her; supporters never see her app |
 | Dec 6 | Trends "top 3" = highest average rating over the last 4 weeks, ignoring weeks a topic wasn't discussed | Reflects what bothers her most right now |
 
 ## 12. Open questions
@@ -288,11 +293,20 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - [ ] Clinician: confirm the doctor-suggestion trigger and wording in `insightRules.ts`
 - [ ] Engineer: confirm the agent's output matches `frontend/src/data/types.ts` (new: `duration_sec`, `D1.evidence`, `D1.areas`; every evidence quote must sit inside one of her transcript lines)
 - [ ] Confirm companion/app name ("Sol")
-- [ ] Clinician: are the Trends summary lines OK ("bothered you a lot three check-ins in a row", "more than when you started checking in")? Rules in `frontend/src/lib/trends.ts` [needs clinician check]
+- [ ] Clinician: are the Trends summary lines OK ("Night sweats have been rough three weeks in a row", "…happening more than in October")? Rules in `frontend/src/lib/trends.ts` [needs clinician check]
+- [ ] Engineer: `docs/partner-api.md` has the supporter search for and invite her. Our sharing flow needs endpoints it doesn't have yet:
+  - her creating an invite link (name, relationship, level, how they hear from Sol) and the supporter accepting it from the link
+  - per-person sharing level ("dashboard" / "overview"), pause, remove, and "can send me things they notice"
+  - her listing her circle (`GET /connections` only lists by partner)
+  - a supporter view filtered by level that never returns her words (`GET /support/feed` returns tips only)
+  - supporter reports: send (from the page or by SMS reply), list pending, approve or dismiss
+  - the weekly SMS nudge to supporters and receiving their replies
+- [ ] Team: Section 4 says supporters get no symptoms or mood and tips never come from her data. The new sharing levels share trends or an overview when she chooses. Confirm, then update Section 4.
+- [ ] Should "Sex, vaginal or bladder changes" ever be shared with supporters? (Proposed: never, at either level.)
 
 ## 13. Status
 
-**Now:** Phase 1 (her side, mock data) is complete and merged to `main`: Home, Trends, Check-ins list + detail. Keep working on branch `front-end-ui`.
+**Now:** Phase 2 (sharing + supporter view) planned; waiting for Rashmi's OK on the plan (branch `front-end-ui`).
 **Next:** 1) Phase 2: sharing controls + supporter view (`docs/partner-api.md`) 2) Phase 3: doctor summary from her doctor notes 3) Merge to main after each phase works
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
