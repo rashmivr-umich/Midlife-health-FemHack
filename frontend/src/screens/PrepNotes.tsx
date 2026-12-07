@@ -101,7 +101,7 @@ function PhoneSummary({ s }: { s: DoctorSummary }) {
     },
     {
       icon: 'calendar',
-      title: 'Periods',
+      title: 'Menstrual cycle pattern',
       line: s.period.lastGap !== null ? `${s.period.lastGap} days between the last two` : h.periodStatus,
       body: <PeriodBody s={s} />,
     },
@@ -314,7 +314,7 @@ function MedsBody({ s }: { s: DoctorSummary }) {
         <ul className="doc-list">
           {s.medications.map((m) => (
             <li key={m.name}>
-              <strong>{m.name}</strong> · {m.detail} · started {m.started}
+              <strong>{m.name}</strong> · {m.detail} · {m.started}
             </li>
           ))}
         </ul>
@@ -388,7 +388,7 @@ function SummaryDoc({ s }: { s: DoctorSummary }) {
         <MedsBody s={s} />
       </section>
       <section>
-        <h3>Period pattern</h3>
+        <h3>Menstrual cycle pattern</h3>
         <PeriodBody s={s} />
       </section>
       <section>

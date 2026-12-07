@@ -12,6 +12,7 @@
     "medications": [
       { "name": "Vitamin D", "kind": "supplement", "dose": "2000 IU daily", "started": "2025-01-15", "source": "pharmacy" },
       { "name": "Cetirizine", "kind": "medication", "dose": "10 mg as needed", "started": "2023-04-01", "source": "pharmacy" },
+      { "name": "Zolpidem", "kind": "medication", "dose": "5 mg at bedtime", "started": null, "source": "pharmacy" },
       { "name": "Magnesium glycinate", "kind": "supplement", "dose": null, "started": "2026-11-08", "source": "you" }
     ],
     "care_team": [

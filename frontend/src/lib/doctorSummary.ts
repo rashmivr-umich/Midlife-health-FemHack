@@ -241,7 +241,7 @@ export function buildDoctorSummary(profile: Profile, checkIns: CheckIn[], notes:
     medications: profile.medications.map((m) => ({
       name: m.name,
       detail: [m.kind === 'supplement' ? 'Supplement' : 'Medication', m.dose].filter(Boolean).join(', '),
-      started: m.started ? longDate(m.started) : 'Start date not given',
+      started: m.started ? `started ${longDate(m.started)}` : 'start date not given',
     })),
     firstReported: topics
       .filter((t) => t.firstReported && t.code !== 'D1')
