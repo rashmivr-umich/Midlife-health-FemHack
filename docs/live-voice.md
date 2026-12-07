@@ -27,11 +27,14 @@ Needs `CARTESIA_API_KEY` and `CARTESIA_VOICE_ID` in `.env` (names in `.env.examp
 ## Every time
 
 ```sh
-# Terminal 1: her backend (mvp_1)
-cd ../hercircle-backend && .venv/bin/uvicorn backend.main:create_app --factory --port 8000
+# Terminal 1: her backend (in this repo since Dec 7; venv: python3.12 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt)
+.venv/bin/uvicorn backend.main:create_app --factory --port 8000
 
 # Terminal 2: our app
 cd frontend && npm run dev
+
+# Optional, terminal 3: her dashboards (Next.js, mvp_1) on port 3000
+cd ../hercircle-dashboards && ../'FemHack Dallas 2026'/.venv/bin/python scripts/start_frontend.py dev
 ```
 
 Check the bridge: open `http://localhost:5173/api/sol/status`. It lists missing env names (never values)

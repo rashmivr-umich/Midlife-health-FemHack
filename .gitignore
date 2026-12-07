@@ -41,3 +41,9 @@ reads/
 
 # Local preview settings
 .claude/launch.json
+
+# Snehal's backend and dashboards tooling
+.tools/
+.preflight/
+.pytest_cache/
+*.tsbuildinfo

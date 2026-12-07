@@ -124,6 +124,11 @@
 
 **Out of scope:** model training/fine-tuning, real auth, real pharmacy integration, SDK. (The Master doc lists LoRA fine-tuning and the SDK as later phases; the team decided neither is built this weekend.)
 
+### Backend (Snehal)
+- Her FastAPI backend lives in `backend/` (with `supabase/` migrations, `scripts/`, `requirements.txt`), copied into `main` from her `mvp_1` (79cd651) on Dec 7. She owns it: read her [AGENTS.md](AGENTS.md) and [SETUP.md](SETUP.md) before changing it; her API notes are in `docs/API_CONTRACTS.md`, `docs/ARCHITECTURE.md` and the other docs she added.
+- Run from the repo root: `.venv/bin/uvicorn backend.main:create_app --factory --port 8000` (venv from `requirements.txt` + `backend/requirements.txt`). It reads the repo-root `.env`.
+- Her Next.js dashboards (family, clinician, employer) stay on `mvp_1`, run from `../hercircle-dashboards` on port 3000 against the same backend. Our Vite app is on 5173.
+
 ---
 
 ## 5. What we must deliver
@@ -314,6 +319,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 7 | Sol's voice = Cartesia, streamed as PCM through our bridge and played as it arrives; WAV fallback; replay switch kept | Low lag on stage, safe backup |
 | Dec 7 | Auto-save stays: shown saved at once, confirmed in her backend after the 8 s Undo; Undo discards her draft | Her confirm is final, so Undo has to come first |
 | Dec 7 | "I have more to add" under the recap: new short conversation, merged into the same day's entry in our app (`mergeFollowUp` in `lib/liveCheckIns.ts`); her backend keeps two same-date records (her API can't link them) | Never send turns to a finished conversation; one entry per day for her |
+| Dec 7 | Snehal's backend copied into `main` (backend only; her Next.js app stays on `mvp_1`, run from `../hercircle-dashboards`). Shared files kept ours; her env names added to `.env.example` | Unrelated histories and two apps in `frontend/`; one branch to hand in |
 | Dec 7 | Dashboards (family, clinician, employer) stay in Snehal's Next.js app as demo pointers; no new screens in ours | Time; her UIs already exist |
 | Dec 7 | Doctor summary includes her wider care team (Payal's feedback); she controls inclusion. Profile "Your care team" (type, optional name, how often, since); section toggle "Include in doctor notes" (on by default) plus per-entry "Hide from doctor notes"; summary section "Other care and support" in neutral words ("Sees a dietitian monthly (since Oct 2026).") | Fuller picture for her doctor, still her call |
 | Dec 7 | Medications and supplements moved directly after the header in the doctor summary (phone: first card above the highlights; print: first section) | Our clinician flagged meds as the most important part |
@@ -367,8 +373,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now (Dec 7, ~1pm):** Running Snehal's final `mvp_1` unchanged (`../hercircle-backend`, port 8000). On `live-voice` (committed, not pushed): Sol's voice streams from Cartesia (first sound ~0.9 s in the app; her backend ~0.2–0.6 s); the check-in ends at her step `review`, auto-saves with Undo, then confirms in her backend after the 8 s Undo; "I have more to add" starts a follow-up folded into the same day. Replay switch kept. Tested typed in the browser pane (no mic there).
-**Next:** 1) Rashmi: one spoken check-in in Chrome with the real mic 2) Snehal: her filter drops paraphrased symptoms ("drenched in sweat", "exhausted" → nothing), Sol rename, 0–10 question 3) push `live-voice` (needs OK), rehearse; dashboards are demo pointers to her `/clinician` and `/employer`
+**Now (Dec 7, ~1:45pm):** Snehal's backend is on `main` (`backend/`, `supabase/`, `scripts/`, her docs; from `mvp_1` 79cd651), run from our repo root on port 8000. Her dashboards run from `../hercircle-dashboards` (port 3000). Tested on the merged backend: full typed check-in with Cartesia voice, review ending, auto-save + confirm; dashboards load to sign-in.
+**Next:** 1) conversation tweaks on a new branch (Sol name in her prompts, fewer number questions, pause-and-continue) 2) Rashmi: spoken check-in in Chrome with the real mic; sign in to her dashboards 3) rehearse
 **Merged (Dec 7, ~11:30am):** `live-voice` fast-forwarded into `main` (9e7cc08) and pushed; build, data checks and all screens OK on main. Work continues on `live-voice`.
 **Now (Dec 7, ~8am):** Phase 2 step 4 done on `live-voice`: "Noticed by your circle" inbox, Profile dot + Home card, Sam's SMS thread (`#/support/sup_sam/sms`), Reset demo. Seed: one pending note from Sam (Dec 1).
 **Earlier (Dec 7, ~7am):** Phase 3 doctor summary revised on `live-voice` ("Prep my notes" → `#/prep`): phone view = 3 highlight cards + collapsed sections; print = full one-page document (measured ~9.7 of 10.1 in; not re-checked with a real ⌘P yet; `docs/previews/` images are from before this change). Live check-in: Sol's 5-question flow, auto-ends and auto-saves (undo, delete). `live-voice` and `sol-conversation-flow` pushed, nothing merged.
