@@ -21,6 +21,7 @@
       "id": "ci_001",
       "date": "2026-10-02",
       "channel": "voice",
+      "duration_sec": 180,
       "her_words": "Pretty normal week, honestly. Work's busy but fine. Sleep's been okay, maybe one night I woke up feeling kind of warm and kicked the covers off. Oh, and I had a headache Tuesday afternoon. Not bad, I just took something and it went away. Period started Sunday, it was pretty normal.",
       "highlight": "maybe one night I woke up feeling kind of warm and kicked the covers off.",
       "transcript": [
@@ -42,7 +43,7 @@
         "F6": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] }
       },
       "F7": { "value": null, "source": null },
-      "D1": { "value": 0, "source": "inferred" },
+      "D1": { "value": 0, "source": "inferred", "evidence": ["Work's busy but fine."], "areas": [] },
       "period": { "started_since_last": true, "start_date": "2026-09-27", "flow": "normal" },
       "context": { "stress": 1, "sleep_hours": 7, "alcohol_drinks": null, "caffeine_cups": 2, "activity": null, "weight_or_eating": null }
     },
@@ -50,7 +51,8 @@
       "id": "ci_002",
       "date": "2026-10-09",
       "channel": "voice",
-      "her_words": "Mood's good actually, we had a nice weekend. But sleep's been weird. I fall asleep fine and then I'm wide awake at like 3am. Happened maybe three nights. I've been a little tired in the afternoons but coffee handles it.",
+      "duration_sec": 170,
+      "her_words": "Mood's good actually, we had a nice weekend. But sleep's been weird. I fall asleep fine and then I'm wide awake at like 3am. Happened maybe three nights. I've been a little tired in the afternoons but coffee handles it. Not really. I skipped one yoga class, that's it.",
       "highlight": "I fall asleep fine and then I'm wide awake at like 3am.",
       "transcript": [
         { "speaker": "agent", "text": "Hey Maya, it's Sol. How are you doing this week?" },
@@ -58,7 +60,9 @@
         { "speaker": "agent", "text": "Weird how? Trouble falling asleep, or waking up?" },
         { "speaker": "user", "text": "I fall asleep fine and then I'm wide awake at like 3am. Happened maybe three nights." },
         { "speaker": "agent", "text": "That sounds tiring. How's your energy been during the day?" },
-        { "speaker": "user", "text": "I've been a little tired in the afternoons but coffee handles it." }
+        { "speaker": "user", "text": "I've been a little tired in the afternoons but coffee handles it." },
+        { "speaker": "agent", "text": "Has any of it gotten in the way of your days?" },
+        { "speaker": "user", "text": "Not really. I skipped one yoga class, that's it." }
       ],
       "topics": {
         "F1": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] },
@@ -69,7 +73,7 @@
         "F6": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] }
       },
       "F7": { "value": null, "source": null },
-      "D1": { "value": 1, "source": "inferred" },
+      "D1": { "value": 1, "source": "inferred", "evidence": ["I skipped one yoga class"], "areas": ["exercise"] },
       "period": { "started_since_last": false, "start_date": null, "flow": null },
       "context": { "stress": null, "sleep_hours": 6.5, "alcohol_drinks": null, "caffeine_cups": 3, "activity": null, "weight_or_eating": null }
     },
@@ -77,7 +81,8 @@
       "id": "ci_003",
       "date": "2026-10-16",
       "channel": "voice",
-      "her_words": "Okay so this is new. Twice this week I woke up actually sweaty, like I had to flip my pillow. And then I can't get back to sleep. I was really short with the kids on Wednesday and I felt bad about it after. I think I'm just running on empty.",
+      "duration_sec": 240,
+      "her_words": "Okay so this is new. Twice this week I woke up actually sweaty, like I had to flip my pillow. And then I can't get back to sleep. I was really short with the kids on Wednesday and I felt bad about it after. I think I'm just running on empty. I skipped my run twice because I was so wiped.",
       "highlight": "Twice this week I woke up actually sweaty, like I had to flip my pillow.",
       "transcript": [
         { "speaker": "agent", "text": "Hi Maya, it's Sol. What's been on your mind this week?" },
@@ -85,7 +90,9 @@
         { "speaker": "agent", "text": "Thanks for telling me. After that, were you able to fall back asleep?" },
         { "speaker": "user", "text": "And then I can't get back to sleep." },
         { "speaker": "agent", "text": "That's rough. How have you been feeling during the day?" },
-        { "speaker": "user", "text": "I was really short with the kids on Wednesday and I felt bad about it after. I think I'm just running on empty." }
+        { "speaker": "user", "text": "I was really short with the kids on Wednesday and I felt bad about it after. I think I'm just running on empty." },
+        { "speaker": "agent", "text": "Has it gotten in the way of anything else?" },
+        { "speaker": "user", "text": "I skipped my run twice because I was so wiped." }
       ],
       "topics": {
         "F1": { "present": true, "bother": 2, "bother_source": "inferred", "specifics": ["night sweats", "twice this week"], "evidence": ["Twice this week I woke up actually sweaty, like I had to flip my pillow."] },
@@ -96,7 +103,7 @@
         "F6": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] }
       },
       "F7": { "value": null, "source": null },
-      "D1": { "value": 2, "source": "inferred" },
+      "D1": { "value": 2, "source": "inferred", "evidence": ["I skipped my run twice because I was so wiped.", "I was really short with the kids on Wednesday"], "areas": ["exercise", "family"] },
       "period": { "started_since_last": false, "start_date": null, "flow": null },
       "context": { "stress": 2, "sleep_hours": 6, "alcohol_drinks": null, "caffeine_cups": 3, "activity": null, "weight_or_eating": null }
     },
@@ -104,7 +111,8 @@
       "id": "ci_004",
       "date": "2026-10-23",
       "channel": "text",
-      "her_words": "In a meeting so typing. Forgot a coworker's name mid sentence today, so embarrassing. Knees are achy on the stairs. Sleep about the same as last week. Woke up warm once.",
+      "duration_sec": null,
+      "her_words": "In a meeting so typing. Forgot a coworker's name mid sentence today, so embarrassing. Knees are achy on the stairs. Sleep about the same as last week. Woke up warm once. Left work a bit early Thursday, but mostly fine.",
       "highlight": "Forgot a coworker's name mid sentence today, so embarrassing.",
       "transcript": [
         { "speaker": "agent", "text": "Hi Maya, Sol here! Quick check-in whenever you have a sec. How's this week going?" },
@@ -112,7 +120,9 @@
         { "speaker": "agent", "text": "That happens, and it's useful to note. Anything else your body's been telling you?" },
         { "speaker": "user", "text": "Knees are achy on the stairs." },
         { "speaker": "agent", "text": "Got it. And sleep?" },
-        { "speaker": "user", "text": "Sleep about the same as last week. Woke up warm once." }
+        { "speaker": "user", "text": "Sleep about the same as last week. Woke up warm once." },
+        { "speaker": "agent", "text": "Is any of it getting in the way of your days?" },
+        { "speaker": "user", "text": "Left work a bit early Thursday, but mostly fine." }
       ],
       "topics": {
         "F1": { "present": true, "bother": 1, "bother_source": "inferred", "specifics": ["felt warm at night"], "evidence": ["Woke up warm once."] },
@@ -123,7 +133,7 @@
         "F6": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] }
       },
       "F7": { "value": null, "source": null },
-      "D1": { "value": 1, "source": "inferred" },
+      "D1": { "value": 1, "source": "inferred", "evidence": ["Left work a bit early Thursday"], "areas": ["work"] },
       "period": { "started_since_last": null, "start_date": null, "flow": null },
       "context": { "stress": null, "sleep_hours": 6, "alcohol_drinks": null, "caffeine_cups": null, "activity": null, "weight_or_eating": null }
     },
@@ -131,13 +141,16 @@
       "id": "ci_005",
       "date": "2026-10-30",
       "channel": "voice",
-      "her_words": "Kind of a blah week. I've been really foggy, I read the same email three times. Sleep is still choppy. My period's late, I think? I honestly can't keep track anymore, it's all over the place.",
+      "duration_sec": 210,
+      "her_words": "Kind of a blah week. I've been really foggy, I read the same email three times. Sleep is still choppy. I had to cancel dinner with friends on Saturday, I just couldn't. My period's late, I think? I honestly can't keep track anymore, it's all over the place.",
       "highlight": "I've been really foggy, I read the same email three times.",
       "transcript": [
         { "speaker": "agent", "text": "Hi Maya, it's Sol. How's it going?" },
         { "speaker": "user", "text": "Kind of a blah week." },
         { "speaker": "agent", "text": "Sorry to hear that. What's made it feel blah?" },
         { "speaker": "user", "text": "I've been really foggy, I read the same email three times. Sleep is still choppy." },
+        { "speaker": "agent", "text": "Has that gotten in the way of anything?" },
+        { "speaker": "user", "text": "I had to cancel dinner with friends on Saturday, I just couldn't." },
         { "speaker": "agent", "text": "Thanks for sharing that. Has anything changed with your period lately?" },
         { "speaker": "user", "text": "My period's late, I think? I honestly can't keep track anymore, it's all over the place." }
       ],
@@ -150,7 +163,7 @@
         "F6": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] }
       },
       "F7": { "value": "not_sure", "source": "inferred" },
-      "D1": { "value": 2, "source": "inferred" },
+      "D1": { "value": 2, "source": "inferred", "evidence": ["I had to cancel dinner with friends on Saturday"], "areas": ["social"] },
       "period": { "started_since_last": false, "start_date": null, "flow": null },
       "context": { "stress": null, "sleep_hours": 6, "alcohol_drinks": null, "caffeine_cups": null, "activity": null, "weight_or_eating": null }
     },
@@ -158,7 +171,8 @@
       "id": "ci_006",
       "date": "2026-11-06",
       "channel": "voice",
-      "her_words": "The night sweats are back, three nights this week. I'm sleeping maybe five, five and a half hours. I had a pretty bad headache Monday that lasted all day. And I'm just tired. My sister said to try magnesium so I'm starting that this weekend.",
+      "duration_sec": 270,
+      "her_words": "The night sweats are back, three nights this week. I'm sleeping maybe five, five and a half hours. I had a pretty bad headache Monday that lasted all day. And I'm just tired. Too tired to go to the gym all week. My sister said to try magnesium so I'm starting that this weekend.",
       "highlight": "The night sweats are back, three nights this week.",
       "transcript": [
         { "speaker": "agent", "text": "Hi Maya, it's Sol. How's your week been?" },
@@ -166,7 +180,7 @@
         { "speaker": "agent", "text": "Thanks for letting me know. How much sleep do you think you're getting?" },
         { "speaker": "user", "text": "I'm sleeping maybe five, five and a half hours." },
         { "speaker": "agent", "text": "That's not a lot. Anything else come up this week?" },
-        { "speaker": "user", "text": "I had a pretty bad headache Monday that lasted all day. And I'm just tired." },
+        { "speaker": "user", "text": "I had a pretty bad headache Monday that lasted all day. And I'm just tired. Too tired to go to the gym all week." },
         { "speaker": "agent", "text": "Have there been any changes to your medications or supplements?" },
         { "speaker": "user", "text": "My sister said to try magnesium so I'm starting that this weekend." }
       ],
@@ -179,7 +193,7 @@
         "F6": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] }
       },
       "F7": { "value": null, "source": null },
-      "D1": { "value": 2, "source": "inferred" },
+      "D1": { "value": 2, "source": "inferred", "evidence": ["Too tired to go to the gym all week."], "areas": ["exercise"] },
       "period": { "started_since_last": false, "start_date": null, "flow": null },
       "context": { "stress": null, "sleep_hours": 5.5, "alcohol_drinks": null, "caffeine_cups": 4, "activity": null, "weight_or_eating": null }
     },
@@ -187,7 +201,8 @@
       "id": "ci_007",
       "date": "2026-11-13",
       "channel": "voice",
-      "her_words": "My period finally came on Tuesday, and it's heavy this time. The week before it I was a mess, I cried at a commercial, which is not me. I feel like that happens every time now, right before. Still waking up hot at night. And honestly I haven't really been in the mood with my husband lately, I'm just too tired.",
+      "duration_sec": 300,
+      "her_words": "My period finally came on Tuesday, and it's heavy this time. The week before it I was a mess, I cried at a commercial, which is not me. I feel like that happens every time now, right before. Still waking up hot at night. And honestly I haven't really been in the mood with my husband lately, I'm just too tired. A lot. I had to leave work early twice, and we cancelled date night.",
       "highlight": "I feel like that happens every time now, right before.",
       "transcript": [
         { "speaker": "agent", "text": "Hi Maya, it's Sol. How are you feeling this week?" },
@@ -197,18 +212,20 @@
         { "speaker": "agent", "text": "That's a helpful thing to notice. How's sleep been?" },
         { "speaker": "user", "text": "Still waking up hot at night." },
         { "speaker": "agent", "text": "Anything else you'd like to mention, even if it feels small?" },
-        { "speaker": "user", "text": "And honestly I haven't really been in the mood with my husband lately, I'm just too tired." }
+        { "speaker": "user", "text": "And honestly I haven't really been in the mood with my husband lately, I'm just too tired." },
+        { "speaker": "agent", "text": "How much has this gotten in the way of your week?" },
+        { "speaker": "user", "text": "A lot. I had to leave work early twice, and we cancelled date night." }
       ],
       "topics": {
         "F1": { "present": true, "bother": 2, "bother_source": "inferred", "specifics": ["night sweats"], "evidence": ["Still waking up hot at night."] },
         "F2": { "present": true, "bother": 2, "bother_source": "inferred", "specifics": ["waking up hot"], "evidence": ["Still waking up hot at night."] },
-        "F3": { "present": true, "bother": 3, "bother_source": "inferred", "specifics": ["teary", "the week before her period"], "evidence": ["I was a mess, I cried at a commercial, which is not me."] },
+        "F3": { "present": true, "bother": 3, "bother_source": "inferred", "specifics": ["teary", "the week before a period"], "evidence": ["I was a mess, I cried at a commercial, which is not me."] },
         "F4": { "present": true, "bother": 2, "bother_source": "inferred", "specifics": ["too tired"], "evidence": ["I'm just too tired."] },
         "F5": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] },
         "F6": { "present": true, "bother": 1, "bother_source": "inferred", "specifics": ["less interest in sex"], "evidence": ["I haven't really been in the mood with my husband lately"] }
       },
       "F7": { "value": "yes", "source": "inferred" },
-      "D1": { "value": 3, "source": "inferred" },
+      "D1": { "value": 3, "source": "inferred", "evidence": ["I had to leave work early twice", "we cancelled date night"], "areas": ["work", "social"] },
       "period": { "started_since_last": true, "start_date": "2026-11-10", "flow": "heavy" },
       "context": { "stress": null, "sleep_hours": 5.5, "alcohol_drinks": null, "caffeine_cups": null, "activity": null, "weight_or_eating": null }
     },
@@ -216,7 +233,8 @@
       "id": "ci_008",
       "date": "2026-11-20",
       "channel": "text",
-      "her_words": "Can't talk, kids are asleep. Rough week for sleep. Woke up drenched 4 nights, had to change my shirt twice. Magnesium isn't doing much yet. Brain is mush at work.",
+      "duration_sec": null,
+      "her_words": "Can't talk, kids are asleep. Rough week for sleep. Woke up drenched 4 nights, had to change my shirt twice. Magnesium isn't doing much yet. Brain is mush at work. Missed a deadline because I couldn't focus.",
       "highlight": "Woke up drenched 4 nights, had to change my shirt twice.",
       "transcript": [
         { "speaker": "agent", "text": "Hi Maya, Sol here. Time for a check-in. Want to call or type?" },
@@ -224,7 +242,7 @@
         { "speaker": "agent", "text": "No problem, typing works. What made it rough?" },
         { "speaker": "user", "text": "Woke up drenched 4 nights, had to change my shirt twice. Magnesium isn't doing much yet." },
         { "speaker": "agent", "text": "That sounds exhausting. How has it been affecting your days?" },
-        { "speaker": "user", "text": "Brain is mush at work." }
+        { "speaker": "user", "text": "Brain is mush at work. Missed a deadline because I couldn't focus." }
       ],
       "topics": {
         "F1": { "present": true, "bother": 3, "bother_source": "inferred", "specifics": ["night sweats", "4 nights this week"], "evidence": ["Woke up drenched 4 nights, had to change my shirt twice."] },
@@ -235,7 +253,7 @@
         "F6": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] }
       },
       "F7": { "value": null, "source": null },
-      "D1": { "value": 2, "source": "inferred" },
+      "D1": { "value": 2, "source": "inferred", "evidence": ["Brain is mush at work.", "Missed a deadline because I couldn't focus."], "areas": ["work"] },
       "period": { "started_since_last": false, "start_date": null, "flow": null },
       "context": { "stress": null, "sleep_hours": 5, "alcohol_drinks": null, "caffeine_cups": null, "activity": null, "weight_or_eating": null }
     },
@@ -243,6 +261,7 @@
       "id": "ci_009",
       "date": "2026-11-27",
       "channel": "voice",
+      "duration_sec": 330,
       "her_words": "Thanksgiving was a lot. Hosting, cooking, no sleep. I think I got four hours a couple of nights, the sweats woke me up every time. I lost my train of thought twice while giving a toast, which was mortifying. Mood's okay, just tired. I'm not sure how to rate it. Can I just tap?",
       "highlight": "I lost my train of thought twice while giving a toast, which was mortifying.",
       "transcript": [
@@ -256,7 +275,7 @@
         { "speaker": "user", "text": "I'm not sure how to rate it. Can I just tap?" }
       ],
       "topics": {
-        "F1": { "present": true, "bother": 3, "bother_source": "inferred", "specifics": ["night sweats", "woke her every time"], "evidence": ["the sweats woke me up every time."] },
+        "F1": { "present": true, "bother": 3, "bother_source": "inferred", "specifics": ["night sweats", "waking up every time"], "evidence": ["the sweats woke me up every time."] },
         "F2": { "present": true, "bother": 3, "bother_source": "inferred", "specifics": ["about 4 hours some nights"], "evidence": ["I think I got four hours a couple of nights"] },
         "F3": { "present": false, "bother": 0, "bother_source": "inferred", "specifics": [], "evidence": ["Mood's okay, just tired."] },
         "F4": { "present": true, "bother": 3, "bother_source": "inferred", "specifics": ["losing train of thought"], "evidence": ["I lost my train of thought twice while giving a toast"] },
@@ -264,7 +283,7 @@
         "F6": { "present": null, "bother": null, "bother_source": null, "specifics": [], "evidence": [] }
       },
       "F7": { "value": null, "source": null },
-      "D1": { "value": 3, "source": "tapped" },
+      "D1": { "value": 3, "source": "tapped", "evidence": [], "areas": [] },
       "period": { "started_since_last": false, "start_date": null, "flow": null },
       "context": { "stress": 3, "sleep_hours": 4.5, "alcohol_drinks": null, "caffeine_cups": null, "activity": null, "weight_or_eating": null }
     },
@@ -272,7 +291,8 @@
       "id": "ci_010",
       "date": "2026-12-04",
       "channel": "voice",
-      "her_words": "Honestly this week was rough again. I woke up soaked twice and then just lay there at 3am. I'm getting maybe five hours. Work's been okay, I'm getting by. Oh, and I've been getting up to pee at night more, which doesn't help the sleep thing.",
+      "duration_sec": 260,
+      "her_words": "Honestly this week was rough again. I woke up soaked twice and then just lay there at 3am. I'm getting maybe five hours. Work's been okay, I'm getting by. But I bailed on book club again. Oh, and I've been getting up to pee at night more, which doesn't help the sleep thing.",
       "highlight": "I woke up soaked twice and then just lay there at 3am.",
       "transcript": [
         { "speaker": "agent", "text": "Hey Maya, it's Sol. How's your week been?" },
@@ -280,7 +300,7 @@
         { "speaker": "agent", "text": "I'm sorry. How many hours of sleep do you think you're getting?" },
         { "speaker": "user", "text": "I'm getting maybe five hours." },
         { "speaker": "agent", "text": "And how have your days been, with work and everything?" },
-        { "speaker": "user", "text": "Work's been okay, I'm getting by." },
+        { "speaker": "user", "text": "Work's been okay, I'm getting by. But I bailed on book club again." },
         { "speaker": "agent", "text": "Anything else you've noticed, even if it seems unrelated?" },
         { "speaker": "user", "text": "Oh, and I've been getting up to pee at night more, which doesn't help the sleep thing." }
       ],
@@ -293,7 +313,7 @@
         "F6": { "present": true, "bother": 1, "bother_source": "inferred", "specifics": ["peeing at night more"], "evidence": ["I've been getting up to pee at night more"] }
       },
       "F7": { "value": null, "source": null },
-      "D1": { "value": 2, "source": "inferred" },
+      "D1": { "value": 2, "source": "inferred", "evidence": ["I'm getting by", "I bailed on book club again."], "areas": ["work", "social"] },
       "period": { "started_since_last": false, "start_date": null, "flow": null },
       "context": { "stress": null, "sleep_hours": 5, "alcohol_drinks": null, "caffeine_cups": null, "activity": null, "weight_or_eating": null }
     }

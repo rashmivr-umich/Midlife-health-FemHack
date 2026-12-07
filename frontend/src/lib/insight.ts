@@ -1,19 +1,11 @@
 // Picks ONE insight for Home, calculated in code from her check-ins (no AI-written text).
 import { insightCopy, insightRules } from '../config/insightRules';
 import type { CheckIn, TopicCode } from '../data/types';
-import { capitalize, topicLabel } from './labels';
+import { topicSubject } from './subject';
 
 export type Insight =
   | { kind: 'suggest'; text: string; nextStep: string; action: string; topic: TopicCode }
   | { kind: 'calm'; text: string };
-
-/** If one detail shows up every time the topic came up (e.g. "night sweats"), use it as the label. */
-function labelFor(code: TopicCode, recent: CheckIn[]): string {
-  const mentioned = recent.filter((c) => c.topics[code].present === true);
-  const first = mentioned[0]?.topics[code].specifics ?? [];
-  const shared = first.find((s) => mentioned.every((c) => c.topics[code].specifics.includes(s)));
-  return shared ? capitalize(shared) : topicLabel[code];
-}
 
 export function pickInsight(checkIns: CheckIn[]): Insight {
   const { windowSize, minMentionsInWindow, minBotherInLatest, topics } = insightRules;
@@ -35,7 +27,7 @@ export function pickInsight(checkIns: CheckIn[]): Insight {
     return {
       kind: 'suggest',
       topic: frequent.code,
-      text: insightCopy.frequent(labelFor(frequent.code, recent), frequent.mentions, recent.length),
+      text: insightCopy.frequent(topicSubject(frequent.code, recent), frequent.mentions, recent.length),
       nextStep: insightCopy.nextStep,
       action: insightCopy.action,
     };
@@ -49,7 +41,7 @@ export function pickInsight(checkIns: CheckIn[]): Insight {
     return {
       kind: 'suggest',
       topic: heavy.code,
-      text: insightCopy.botheringALot(labelFor(heavy.code, recent)),
+      text: insightCopy.botheringALot(topicSubject(heavy.code, recent)),
       nextStep: insightCopy.nextStep,
       action: insightCopy.action,
     };

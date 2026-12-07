@@ -20,3 +20,7 @@ export const botherWords: Record<Bother, string> = {
 };
 
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Small numbers as words ("three"); day counts stay as digits elsewhere. */
+export const numberWord = (n: number) =>
+  ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n);

@@ -1,21 +1,14 @@
 // Numbers for the Trends screen, all calculated in code from her check-ins.
 import type { Bother, CheckIn, TopicCode } from '../data/types';
-import { botherWords, capitalize, topicLabel } from './labels';
+import { botherWords, capitalize, numberWord, topicLabel } from './labels';
+import { topicSubject, topAreas, verb, type Subject } from './subject';
 
 export type TrendCode = TopicCode | 'D1';
 
 export const trendLabel: Record<TrendCode, string> = {
   ...topicLabel,
-  D1: 'Getting in the way of daily life',
+  D1: "How it's affecting your days",
 };
-
-/** The four groups on the Trends screen, in order. */
-export const trendGroups: { id: string; title: string; codes: TrendCode[] }[] = [
-  { id: 'physical', title: 'Physical', codes: ['F1', 'F2', 'F5'] },
-  { id: 'mood', title: 'Mood & energy', codes: ['F3', 'F4'] },
-  { id: 'sex', title: 'Sex & bladder', codes: ['F6'] },
-  { id: 'impact', title: 'Impact on daily life', codes: ['D1'] },
-];
 
 export const sortByDate = (cs: CheckIn[]) => [...cs].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -54,51 +47,75 @@ export function latestWords(checkIns: CheckIn[], code: TrendCode): string | null
   return v === undefined || v === null ? null : botherWords[v as Bother];
 }
 
-export const numberWord = (n: number) =>
-  ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n);
-
 const rating = (c: CheckIn, code: TrendCode) => (code === 'D1' ? c.D1.value : c.topics[code].bother);
-const mentioned = (c: CheckIn, code: TrendCode) => (code === 'D1' ? c.D1.value !== null : c.topics[code].present === true);
 const avgOf = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
+const monthName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'long' });
+
+/** The month most of these check-ins fall in, e.g. "October". */
+function mainMonth(cs: CheckIn[]): string {
+  const counts = new Map<string, number>();
+  for (const c of cs) counts.set(monthName(c.date), (counts.get(monthName(c.date)) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+}
 
 /**
- * One plain-language line about a topic, calculated in code [needs clinician check]. Describes the pattern only,
- * never a cause. Checked in order: a run of "a lot" or worse, a clear change since she
- * started checking in, then how often it came up lately.
+ * One plain-language line about a topic, calculated in code [needs clinician check].
+ * Always names the topic ("Night sweats…", "These changes…"), never a vague "it".
+ * Describes the pattern only, never a cause. Checked in order: a run of "a lot" or worse,
+ * a clear change from earlier months, then how often it came up lately.
  */
 export function summaryLine(checkIns: CheckIn[], code: TrendCode): string {
   const sorted = sortByDate(checkIns);
-
-  // 1) A run of "a lot"+ in her most recent check-ins (a week it didn't come up breaks the run)
-  let run = 0;
-  for (const c of [...sorted].reverse()) {
-    const v = rating(c, code);
-    if (v === null || v < 3) break;
-    run++;
-  }
-  if (run >= 2) return `It's bothered you a lot ${numberWord(run)} check-ins in a row.`;
-
-  // 2) Clear change: last 4 weeks vs. everything before
   const last = sorted[sorted.length - 1];
-  if (last) {
-    const cutoff = new Date(last.date);
-    cutoff.setDate(cutoff.getDate() - 27);
-    const values = (cs: CheckIn[]) => cs.map((c) => rating(c, code)).filter((v): v is Bother => v !== null);
-    const recent = values(sorted.filter((c) => new Date(c.date) >= cutoff));
-    const before = values(sorted.filter((c) => new Date(c.date) < cutoff));
-    const a = avgOf(recent);
-    const b = avgOf(before);
-    if (a !== null && b !== null && recent.length >= 2 && before.length >= 2) {
-      if (a - b >= 0.75) return "It's bothering you more than when you started checking in.";
-      if (b - a >= 0.75) return "It's eased off since you started checking in.";
-    }
+  if (!last) return '';
+  const cutoff = new Date(`${last.date}T12:00:00`);
+  cutoff.setDate(cutoff.getDate() - 27);
+  const recentCIs = sorted.filter((c) => new Date(`${c.date}T12:00:00`) >= cutoff);
+  const beforeCIs = sorted.filter((c) => new Date(`${c.date}T12:00:00`) < cutoff);
+
+  const isD1 = code === 'D1';
+  const subj: Subject = isD1 ? { text: 'These changes', plural: true } : topicSubject(code, recentCIs);
+  const v = verb(subj);
+  const areas = isD1 ? topAreas(recentCIs) : null;
+  const where = areas ? `, mostly ${areas}` : '';
+
+  // 1) A run of "a lot"+ in her most recent check-ins (a check-in where it didn't come up breaks the run)
+  const run: CheckIn[] = [];
+  for (const c of [...sorted].reverse()) {
+    const r = rating(c, code);
+    if (r === null || r < 3) break;
+    run.push(c);
+  }
+  if (run.length >= 2) {
+    const weekly = run.every((c, i) => i === 0 || daysBetween(c.date, run[i - 1].date) <= 8);
+    const span = `${numberWord(run.length)} ${weekly ? 'weeks' : 'check-ins'} in a row`;
+    return isD1
+      ? `These changes have gotten in the way a lot ${span}${where}.`
+      : `${subj.text} ${v.has} been rough ${span}.`;
+  }
+
+  // 2) Clear change: last 4 weeks vs. earlier
+  const values = (cs: CheckIn[]) => cs.map((c) => rating(c, code)).filter((r): r is Bother => r !== null);
+  const a = avgOf(values(recentCIs));
+  const b = avgOf(values(beforeCIs));
+  if (a !== null && b !== null && values(recentCIs).length >= 2 && values(beforeCIs).length >= 2) {
+    const month = mainMonth(beforeCIs);
+    if (a - b >= 0.75)
+      return isD1
+        ? `These changes are getting in the way more than in ${month}${where}.`
+        : `${subj.text} ${v.is} happening more than in ${month}.`;
+    if (b - a >= 0.75)
+      return isD1
+        ? `These changes are getting in the way less than in ${month}${where}.`
+        : `${subj.text} ${v.has} eased off since ${month}.`;
   }
 
   // 3) How often it came up lately
   const lastFew = sorted.slice(-4);
-  const count = lastFew.filter((c) => mentioned(c, code)).length;
-  if (count === 0) return "It hasn't come up lately.";
-  return `Came up in ${numberWord(count)} of your last ${numberWord(lastFew.length)} check-ins.`;
+  const count = lastFew.filter((c) => (isD1 ? (c.D1.value ?? 0) > 0 : c.topics[code].present === true)).length;
+  if (count === 0) return isD1 ? "Nothing's gotten in the way lately." : `${subj.text} ${v.hasnt} come up lately.`;
+  const often = `in ${numberWord(count)} of your last ${numberWord(lastFew.length)} check-ins`;
+  return isD1 ? `These changes got in the way ${often}${where}.` : `${subj.text} came up ${often}.`;
 }
 
 export type Moment = {
@@ -108,26 +125,28 @@ export type Moment = {
   phrases: string[];
   /** Set only when she tapped the rating herself, e.g. "a lot". */
   tapped: string | null;
+  /** She said it wasn't a problem that week. */
+  notAnIssue: boolean;
 };
 
 /**
- * Every check-in where a topic came up, with her exact words. Only real content:
- * her phrases, or the rating she tapped. Never filler text.
+ * Every check-in where a topic came up: the same weeks the chart has points for.
+ * Only real content: her phrases, or the rating she tapped. Never filler text.
  */
 export function moments(checkIns: CheckIn[], code: TrendCode): Moment[] {
   return sortByDate(checkIns)
     .reverse()
     .flatMap((c): Moment[] => {
+      const base = { date: c.date, channel: c.channel };
       if (code === 'D1') {
-        // Daily-life impact has no quotes of its own; show it only when she tapped it.
-        if (c.D1.value === null || c.D1.source !== 'tapped') return [];
-        return [{ date: c.date, channel: c.channel, phrases: [], tapped: botherWords[c.D1.value] }];
+        if (c.D1.value === null) return [];
+        const tapped = c.D1.source === 'tapped' ? botherWords[c.D1.value] : null;
+        return [{ ...base, phrases: c.D1.evidence, tapped, notAnIssue: false }];
       }
       const t = c.topics[code];
-      if (t.present !== true) return [];
+      if (t.present === null && t.bother === null) return [];
       const tapped = t.bother_source === 'tapped' && t.bother !== null ? botherWords[t.bother] : null;
-      if (t.evidence.length === 0 && !tapped) return [];
-      return [{ date: c.date, channel: c.channel, phrases: t.evidence, tapped }];
+      return [{ ...base, phrases: t.evidence, tapped, notAnIssue: t.present === false }];
     });
 }
 

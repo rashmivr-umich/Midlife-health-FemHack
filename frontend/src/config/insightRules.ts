@@ -5,6 +5,9 @@
 // team, not clinical guidance. Ask our clinician to confirm or change them.
 // ============================================================================
 
+import { numberWord } from '../lib/labels';
+import { verb, type Subject } from '../lib/subject';
+
 export const insightRules = {
   /** How many of her most recent check-ins to look at. */
   windowSize: 4,
@@ -19,13 +22,16 @@ export const insightRules = {
   topics: ['F1', 'F2', 'F3', 'F4', 'F5', 'F6'] as const,
 };
 
-/** Wording. Max 2 short sentences, no diagnosis, nothing alarming. [needs clinician check] */
+/**
+ * Wording. Max 2 short sentences, no diagnosis, nothing alarming. [needs clinician check]
+ * Always name the topic (never a vague "it"); small numbers as words.
+ */
 export const insightCopy = {
-  frequent: (label: string, count: number, window: number) =>
+  frequent: (s: Subject, count: number, window: number) =>
     count === window
-      ? `${label} came up in each of your last ${window} check-ins.`
-      : `${label} came up in ${count} of your last ${window} check-ins.`,
-  botheringALot: (label: string) => `${label} has been bothering you a lot lately.`,
+      ? `${s.text} came up in each of your last ${numberWord(window)} check-ins.`
+      : `${s.text} came up in ${numberWord(count)} of your last ${numberWord(window)} check-ins.`,
+  botheringALot: (s: Subject) => `${s.text} ${verb(s).has} been rough lately.`,
   nextStep: 'Might be worth mentioning to your doctor.',
   action: 'Prep my notes',
   nothingNotable: 'Nothing new stands out lately. Each check-in helps you see the bigger picture.',
