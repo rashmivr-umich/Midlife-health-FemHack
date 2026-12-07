@@ -283,6 +283,9 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 6 | Trends "top 3" = highest average rating over the last 4 weeks, ignoring weeks a topic wasn't discussed | Reflects what bothers her most right now |
 | Dec 6 | Supporter screens are built only by `lib/supportView.ts` (one privacy boundary); every supporter screen shows what they can and can't see | Easy to check and explain: "privacy is the story" |
 | Dec 6 | Support ideas follow the areas that stood out (sleep, energy, mood, body), topped up with general ideas, max three; copy in `config/supportTips.ts` | Useful without revealing more than her level allows [needs clinician check] |
+| Dec 6 | Live voice is built on branch `live-voice` (from `front-end-ui`) using Snehal's backend (`mvp_1`: FastAPI + Supabase + Groq); one recorded live session is the on-stage backup, behind a hidden live/replay switch | Real AI in the demo, with a safe fallback |
+| Dec 6 | A small adapter maps their check-in output to our `CheckIn` shape (F1–F6, evidence, bother, bother_source…); anything their output lacks stays null | Keeps our screens unchanged; no invented values |
+| Dec 6 | Supporter features stay on mock data | Their backend has no supporter endpoints yet |
 
 ## 12. Open questions
 
@@ -291,7 +294,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - [x] Front-end tooling: Vite + React + TS (Rashmi confirming with the engineer)
 - [ ] Is there a medications screen in the MVP?
 - [ ] Health app integrations: assumed out of scope. Confirm.
-- [ ] Which AI model does the agent use: Grok, Concentrate AI, or Grok via Concentrate? (decides whether `CONCENTRATE_API_KEY` stays)
+- [ ] Which AI model does the agent use? Snehal's backend calls **Groq** (Whisper, GPT-OSS 120B, Orpheus), not Grok. Confirm, and whether `CONCENTRATE_API_KEY` stays
 - [ ] Clinician: confirm the doctor-suggestion trigger and wording in `insightRules.ts`
 - [ ] Engineer: confirm the agent's output matches `frontend/src/data/types.ts` (new: `duration_sec`, `D1.evidence`, `D1.areas`; every evidence quote must sit inside one of her transcript lines)
 - [ ] Confirm companion/app name ("Sol")
@@ -309,7 +312,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now:** Phase 2, steps 1–3 done (Profile, circle, invite flow, supporter page + "Preview what they see"); waiting for Rashmi's OK (branch `front-end-ui`, not pushed).
+**Now:** Planning live voice on branch `live-voice` (Snehal's backend, `mvp_1`); waiting for Rashmi's OK on the plan. Phase 2 steps 1–3 done on `front-end-ui` (not pushed).
 **Next:** 1) Noticed inbox, Profile dot, Home card, SMS thread 2) `#/demo` side-by-side view
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
