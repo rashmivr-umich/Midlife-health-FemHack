@@ -60,14 +60,18 @@ export function SupporterSms({ id }: { id: string }) {
   const earlier = `Hi ${name}, it's Sol. How has ${her}'s week looked from where you are? Anything you've noticed?`;
   const msgs: Msg[] = [];
   const today = todayIso();
+  // Sol's text once per day, then each of their replies with Sol's thanks. They can text as often as they like.
+  const nudged = new Set<string>();
   for (const r of theirs) {
-    msgs.push({ id: `${r.id}-n`, from: 'sol', text: r.received_at === today ? view.nudge : earlier, day: r.received_at });
+    if (!nudged.has(r.received_at)) {
+      nudged.add(r.received_at);
+      msgs.push({ id: `${r.id}-n`, from: 'sol', text: r.received_at === today ? view.nudge : earlier, day: r.received_at });
+    }
     msgs.push({ id: r.id, from: 'them', text: r.text, day: r.received_at });
     msgs.push({ id: `${r.id}-t`, from: 'sol', text: thanks, day: r.received_at });
   }
-  const repliedToday = theirs.some((r) => r.received_at === today);
-  if (!repliedToday) msgs.push({ id: 'nudge-today', from: 'sol', text: view.nudge, day: today });
-  const canReply = view.canReport && !repliedToday;
+  if (!nudged.has(today)) msgs.push({ id: 'nudge-today', from: 'sol', text: view.nudge, day: today });
+  const canReply = view.canReport;
 
   const send = () => {
     if (sendReport(id, draft, 'sms')) setDraft('');

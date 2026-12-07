@@ -11,13 +11,16 @@ from backend.cartesia_voice import cartesia_response
 from backend.repository import APIError
 from backend.prompt_manager import checkin_lines, render_template
 from backend.voice_ai import (PAUSE_NO, PAUSE_YES, RESTRICTED, URGENT, answered_frequency, answered_severity, checkin_shortcut,
-                              grounded_checkin_step, ANYTHING_ELSE_ASK, IMPACT, NUMBER_ASK, wants_pause,
+                              grounded_checkin_step, ANYTHING_ELSE_ASK, IMPACT, NUMBER_ASK, STOP_NOW, wants_pause,
                               should_ask_frequency, supplement_symptoms,
                               completion, context_for, grounded, local_reply, speech_delivery, system_prompt)
 from backend.voice_timing import elapsed_ms, set_timing
 from backend.voice_schemas import CheckinReply, Confirmation, Extraction, Reply, TurnInput
 
 TABLE = "hercircle_checkins"
+
+
+QUESTION_STEPS = {"follow_up", "severity", "frequency"}
 
 
 def in_sentence(focus):
@@ -65,17 +68,18 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
         invitations = [line for line in lines["anything_else"] if line.casefold() not in recent_replies]
         invitation = choice(invitations or lines["anything_else"])
         flow = prompt_bundle.settings.conversation
+        asked_total = sum(1 for t in turns if t.get("step") in QUESTION_STEPS)
         # Pause and continue later: offer once; yes saves what we have (review), no carries on
         if flow.offer_pause and previous == "pause_offer":
             if PAUSE_YES.match(text):
                 return Reply(text=choice(lines["pause_yes"]), disposition="ordinary"), "review", None, False
             if PAUSE_NO.match(text):
-                return Reply(text=choice(lines["pause_no"]), disposition="ordinary"), "anything_else", None, False
+                return Reply(text=choice(lines["pause_no"]), disposition="ordinary"), "follow_up", None, False
         # "Anything else?" is asked once: whatever she says next is kept, then Sol closes
         if (flow.close_after_anything_else and turns and previous != "pause_offer"
                 and (previous == "anything_else" or ANYTHING_ELSE_ASK.search(turns[-1].get("reply") or ""))):
             return Reply(text=choice(lines["review"]), disposition="ordinary"), "review", None, False
-        if (flow.offer_pause and wants_pause(text) and previous != "pause_offer"
+        if (flow.offer_pause and (wants_pause(text) or STOP_NOW.search(text)) and previous != "pause_offer"
                 and not any(t.get("step") == "pause_offer" for t in turns)):
             return Reply(text=choice(lines["pause_offer"]), disposition="ordinary"), "pause_offer", None, False
         shortcut = checkin_shortcut(previous, text)
@@ -93,7 +97,8 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
         history = (await repo.confirmed_context(config.conversation.recent_confirmed_records)
                    if any(c.purpose == "confirmed_history_context" and c.granted for c in consents) else [])
         context = context_for(turns, history, config.conversation, text)
-        context.update(latest_patient_text=text, previous_step=previous)
+        context.update(latest_patient_text=text, previous_step=previous,
+                       questions_asked=asked_total, questions_left=max(0, flow.max_questions - asked_total))
         names = ("base_system", "voice_companion", "daily_checkin", "safety_guidelines")
         async with using_ai(request) as ai:
             started = perf_counter()
@@ -104,10 +109,19 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
             return Reply(text=URGENT if answer.disposition == "urgent" else RESTRICTED,
                          disposition=answer.disposition), None, None, True
         step, focus = grounded_checkin_step(answer, previous, text)
-        # Fewer numbers: frequency is only noted when she says it; at most N plain-words impact questions
+        # Code sets the shape, the model writes the follow-ups: at least min_questions real follow-ups before
+        # "anything else?", at most max_questions in all; one plain-words impact question; never a number
+        follow_ups = [line for line in lines["follow_up"] if line.casefold() not in recent_replies] or lines["follow_up"]
+        left = flow.max_questions - asked_total
         asked = sum(1 for t in turns if t.get("step") == "severity")
         if (step == "frequency" and not flow.ask_frequency) or (step == "severity" and (asked >= flow.clarify_questions_max or IMPACT.search(text))):
-            step, focus = "anything_else", None  # the model's own impact question is replaced by an invitation below
+            step, focus = "follow_up", None
+            answer = answer.model_copy(update={"text": choice(follow_ups)})
+        if step in {"anything_else", "follow_up"} and asked_total < flow.min_questions and left > 0:
+            if step == "anything_else" or ANYTHING_ELSE_ASK.search(answer.text):
+                step, answer = "follow_up", answer.model_copy(update={"text": choice(follow_ups)})
+        if step in QUESTION_STEPS and left <= 0:
+            step, focus = "anything_else", None
         if step in {"severity", "frequency"}:
             wording = render_template(choice(lines[step]), {"focus": in_sentence(focus)})
         elif step == "anything_else" and (step != answer.step or answer.text.casefold() in recent_replies):
@@ -117,7 +131,8 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
         else:
             wording = answer.text
         if NUMBER_ASK.search(wording):
-            step, focus, wording = "anything_else", None, invitation
+            step, focus = ("follow_up", None) if left > 0 else ("anything_else", None)
+            wording = choice(follow_ups) if left > 0 else invitation
         return Reply(text=wording, disposition="ordinary"), step, focus, True
 
     def turn(text, source, answer):

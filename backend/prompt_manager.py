@@ -16,7 +16,7 @@ PROMPT_NAMES = ("conversation", "extraction", "safety", "partner_support", "clin
                 "support_recommendations", "support_education", "supporter_summary", "supporter_assistant")
 SCHEMA_VERSION = 1
 CHECKIN_STEPS = frozenset({"symptoms", "severity", "frequency", "anything_else", "pause_offer", "pause_yes", "pause_no",
-                           "review"})
+                           "follow_up", "review"})
 
 
 def checkin_lines(markdown: str) -> dict[str, tuple[str, ...]]:
@@ -60,6 +60,8 @@ class ConversationSettings(BaseModel):
     # Offer to stop and pick up later when she says she's tired, sleepy or needs to go
     offer_pause: bool = True
     close_after_anything_else: bool = True
+    min_questions: int = Field(default=3, ge=0)
+    max_questions: int = Field(default=10, ge=1)
 
 
 class AISettings(BaseModel):

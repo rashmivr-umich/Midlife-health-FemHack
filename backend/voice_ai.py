@@ -23,6 +23,11 @@ LEAVING = re.compile(
     r"(?:need|have|got) to (?:go|run|head out|sleep|get some sleep)|gotta go|"
     r"(?:can|could) we (?:stop|pause|finish later|do this later)|going to bed|heading to bed)\b", re.I)
 # "I'm tired" / "I'm exhausted" said briefly (a long sentence about her week is a symptom, not a goodbye)
+# "I'm done", "super busy", "let's stop" mid-conversation: offer to pick up tomorrow (after "anything else?" it just closes)
+STOP_NOW = re.compile(r"\b(?:i(?:['’]m| am) (?:all )?done|let(?:['’]s| us) stop|enough for (?:today|now)|"
+                      r"i(?:['’]m| am) (?:super |so |really |too |pretty )?busy|busy right now|(?:in|into|have) a meeting(?: now| right now)?$|"
+                      r"(?:can['’]t|cannot|can not) (?:talk|do this)(?: now| right now)?|pick (?:this|it) up (?:later|tomorrow)|"
+                      r"can barely keep my eyes open|falling asleep (?:right now|here|now))\b", re.I)
 # Sol's "anything else?" question, however the model worded it; her next answer ends the check-in
 ANYTHING_ELSE_ASK = re.compile(r"\b(?:anything else|what else|anything different)\b", re.I)
 # Sol never asks her for a number, a scale or a count, whatever the model writes

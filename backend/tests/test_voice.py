@@ -103,6 +103,7 @@ def test_route_pipeline_with_mocked_provider_and_repository(monkeypatch):
         data = load(raw)
         data["conversation"]["ask_frequency"] = True
         data["conversation"]["close_after_anything_else"] = False
+        data["conversation"]["min_questions"] = 0
         return data
 
     monkeypatch.setattr(prompt_manager.yaml, "safe_load", with_frequency)

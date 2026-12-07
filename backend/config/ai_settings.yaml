@@ -23,3 +23,5 @@ conversation:
   # "Want to stop here and pick this up later?" when she's tired or needs to go
   offer_pause: true
   close_after_anything_else: true  # once she answers "anything else?", Sol closes ("I'll check in again soon")
+  min_questions: 3   # real follow-ups before "anything else?"
+  max_questions: 10  # follow-up questions in one check-in, at most

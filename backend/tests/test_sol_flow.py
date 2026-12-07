@@ -56,3 +56,11 @@ def test_anything_else_is_asked_once():
         assert not ANYTHING_ELSE_ASK.search(text), text
     bundle = PromptManager(HERE / "prompts", HERE / "config/ai_settings.yaml", hot_reload=False).current()
     assert bundle.settings.conversation.close_after_anything_else is True
+
+
+def test_stop_now_offers_tomorrow_but_past_events_do_not():
+    from backend.voice_ai import STOP_NOW, wants_pause
+    for text in ("I'm done", "I'm super busy, sorry", "Let's stop", "I'm falling asleep right now", "Can we pick this up tomorrow?"):
+        assert STOP_NOW.search(text) or wants_pause(text), text
+    for text in ("I'm feeling so tired I fell asleep in the meeting", "Work has been busy and stressful", "I've been so busy at work this week", "I had a meeting about it"):
+        assert not (STOP_NOW.search(text) or wants_pause(text)), text
