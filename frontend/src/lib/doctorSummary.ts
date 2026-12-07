@@ -38,6 +38,7 @@ export type DoctorSummary = {
     birthControl: string;
     surgery: string;
     history: string;
+    ethnicity: string;
   };
   period: { lines: string[]; note: string | null; lastGap: number | null };
   quotes: { text: string; date: string }[];
@@ -220,6 +221,7 @@ export function buildDoctorSummary(profile: Profile, checkIns: CheckIn[], notes:
       birthControl: bc.hormonal === null ? NOT_DISCUSSED : bc.hormonal ? `Yes${bc.method ? ` (${bc.method})` : ''}` : 'No',
       surgery: surgeryLine(profile.surgery),
       history: profile.health_history.length ? profile.health_history.join('; ') : NOT_DISCUSSED,
+      ethnicity: profile.ethnicity === 'prefer_not' ? 'Prefers not to say' : profile.ethnicity || 'Not shared',
     },
     period: periodSection(sorted, profile),
     quotes: quotesFor(sorted, codes),

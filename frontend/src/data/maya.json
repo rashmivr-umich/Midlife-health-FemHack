@@ -8,13 +8,14 @@
     "period_status": "irregular",
     "birth_control": { "hormonal": false, "method": null },
     "surgery": { "hysterectomy": false, "ovaries_removed": false, "other": null },
-    "health_history": ["Seasonal allergies", "Migraines in her 20s, rare now"],
+    "health_history": ["Seasonal allergies", "Migraines in 20s, rare now"],
     "medications": [
       { "name": "Vitamin D", "kind": "supplement", "dose": "2000 IU daily", "started": "2025-01-15" },
       { "name": "Cetirizine", "kind": "medication", "dose": "10 mg as needed", "started": "2023-04-01" },
       { "name": "Magnesium glycinate", "kind": "supplement", "dose": null, "started": "2026-11-08" }
     ],
-    "goals": ["Sleep through the night", "Understand what's changing", "Feel ready for my next doctor visit"]
+    "goals": ["Sleep through the night", "Understand what's changing", "Feel ready for my next doctor visit"],
+    "ethnicity": null
   },
   "check_ins": [
     {

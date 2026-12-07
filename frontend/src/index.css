@@ -88,6 +88,40 @@ body {
   color: #fff;
 }
 
+/* ---- Profile: About you items and small controls ---- */
+.about-item + .about-item {
+  border-top: 1px solid rgba(17, 17, 17, 0.08);
+}
+.day-chip.chip-wide {
+  padding: 8px 14px;
+}
+.icon-link {
+  all: unset;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 32px;
+}
+.icon-link:focus-visible {
+  outline: 2px solid #ff6a1a;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field input {
+  font: 16px 'DM Sans Variable', system-ui, sans-serif;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(17, 17, 17, 0.2);
+  background: #fff;
+  color: rgb(17, 17, 17);
+}
+
 /* ---- Doctor summary, her phone view: highlight cards + collapsed sections ---- */
 .print-only {
   display: none;

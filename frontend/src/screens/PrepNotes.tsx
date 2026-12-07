@@ -217,7 +217,7 @@ function Collapsible({ icon, title, line, body }: { icon: IconName; title: strin
 const Row = ({ label, value }: { label: string; value: string }) => (
   <div className="doc-row">
     <dt>{label}</dt>
-    <dd className={value === NOT_DISCUSSED ? 'doc-missing' : undefined}>{value}</dd>
+    <dd className={value === NOT_DISCUSSED || value === 'Not shared' ? 'doc-missing' : undefined}>{value}</dd>
   </div>
 );
 
@@ -234,6 +234,7 @@ function HeaderBody({ s }: { s: DoctorSummary }) {
       <Row label="Hormonal birth control" value={h.birthControl} />
       <Row label="Relevant surgery" value={h.surgery} />
       <Row label="History" value={h.history} />
+      <Row label="Ethnicity" value={h.ethnicity} />
     </dl>
   );
 }

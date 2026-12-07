@@ -64,6 +64,8 @@ export type Profile = {
   health_history: string[];
   medications: { name: string; kind: 'medication' | 'supplement'; dose: string | null; started: string | null }[];
   goals: string[];
+  /** Optional, her own choice from config/profile.ts, or 'prefer_not'. null = not answered. */
+  ethnicity?: string | null;
 };
 
 export type HealthHistory = {

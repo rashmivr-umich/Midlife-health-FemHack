@@ -1,4 +1,5 @@
-// Profile tab. "Your circle" is a setting here: who she shares with, how much, and what they noticed.
+// Profile tab, top to bottom: her name, About you, Your circle (and what they noticed), How Sol
+// reaches you, Notifications, Privacy & data, and a small Reset demo. Calm section cards.
 import { useEffect, useState } from 'react';
 import { Button } from '@coinbase/cds-web/buttons/Button';
 import { Icon } from '@coinbase/cds-web/icons/Icon';
@@ -6,11 +7,16 @@ import { HStack, VStack } from '@coinbase/cds-web/layout';
 import { Pressable } from '@coinbase/cds-web/system/Pressable';
 import { Text } from '@coinbase/cds-web/typography/Text';
 import { Label } from '../brand/Label';
+import { TextInput } from '@coinbase/cds-web/controls/TextInput';
+import { AboutYou } from '../components/AboutYou';
 import { Avatar } from '../components/Avatar';
+import { Notifications, PrivacyData } from '../components/ProfileSettings';
 import { StatusPill } from '../components/StatusPill';
 import { FadeIn } from '../components/FadeIn';
 import { levelName, levelShort, neverShared, statusWord } from '../lib/sharing';
 import { getHealthHistory } from '../services/health';
+import { editProfile, useProfileEdits, withEdits } from '../lib/profileEdits';
+import type { Profile as ProfileData } from '../data/types';
 import { resetDemo } from '../lib/demo';
 import { reachChannels, scheduleWords, useReach } from '../lib/reach';
 import { activeSupporters, findSupporter, pendingReports, useCircle } from '../services/partner';
@@ -26,14 +32,19 @@ export function Profile({
   onNoticed: () => void;
   onReach: () => void;
 }) {
-  const [name, setName] = useState('');
+  const [base, setBase] = useState<ProfileData | null>(null);
+  const edits = useProfileEdits();
+  const me = base ? withEdits(base, edits) : null;
+  const name = me?.name ?? '';
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const circle = useCircle();
   const reach = useReach();
   const preferred = reachChannels.find((c) => c.id === reach.preferred)!;
 
   useEffect(() => {
-    getHealthHistory().then((d) => setName(d.profile.name));
+    getHealthHistory().then((d) => setBase(d.profile));
   }, []);
   const people = activeSupporters(circle);
   const pending = pendingReports(circle);
@@ -44,26 +55,53 @@ export function Profile({
       <FadeIn>
         <HStack gap={2} alignItems="center">
           <Avatar name={name || ' '} size={56} onPage />
-          <VStack gap={0}>
-            <Text as="h1" font="display3">{name}</Text>
-            <Text font="label2" color="fgMuted">Profile</Text>
+          <VStack gap={0} style={{ flex: 1 }}>
+            {editingName ? (
+              <HStack gap={1} alignItems="flex-end">
+                <div style={{ flex: 1 }}>
+                  <TextInput label="Your name" value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} maxLength={40} compact autoComplete="given-name" />
+                </div>
+                <Button
+                  variant="primary"
+                  compact
+                  disabled={!nameDraft.trim()}
+                  onClick={() => {
+                    editProfile({ name: nameDraft.trim() });
+                    setEditingName(false);
+                  }}
+                >
+                  Save
+                </Button>
+              </HStack>
+            ) : (
+              <>
+                <Text as="h1" font="display3">{name}</Text>
+                <HStack gap={1} alignItems="center">
+                  <Text font="label2" color="fgMuted">Profile</Text>
+                  <button
+                    type="button"
+                    className="link-button"
+                    aria-label="Edit your name"
+                    onClick={() => {
+                      setNameDraft(name);
+                      setEditingName(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+                </HStack>
+              </>
+            )}
           </VStack>
         </HStack>
       </FadeIn>
 
-      {/* How Sol reaches you */}
-      <FadeIn delay={0.03}>
-        <Pressable onClick={onReach} background="bg" borderRadius={600} style={{ width: '100%' }} aria-label={`How Sol reaches you. ${preferred.name}, ${scheduleWords(reach)}.`}>
-          <HStack gap={1.5} alignItems="center" padding={3} width="100%">
-            <VStack gap={0.5} flexGrow={1} alignItems="flex-start">
-              <Text as="h2" font="title3">How Sol reaches you</Text>
-              <Text font="label2" color="fgMuted">{`${preferred.name} · ${scheduleWords(reach)}`}</Text>
-            </VStack>
-            <Icon name={preferred.icon} size="s" color="fg" />
-            <Icon name="caretRight" size="s" color="fgMuted" />
-          </HStack>
-        </Pressable>
-      </FadeIn>
+      {/* About you */}
+      {me && (
+        <FadeIn delay={0.03}>
+          <AboutYou profile={me} />
+        </FadeIn>
+      )}
 
       {/* Your circle */}
       <FadeIn delay={0.05}>
@@ -134,6 +172,28 @@ export function Profile({
             <Icon name="caretRight" size="s" color="fgMuted" />
           </HStack>
         </Pressable>
+      </FadeIn>
+
+      {/* How Sol reaches you */}
+      <FadeIn delay={0.03}>
+        <Pressable onClick={onReach} background="bg" borderRadius={600} style={{ width: '100%' }} aria-label={`How Sol reaches you. ${preferred.name}, ${scheduleWords(reach)}.`}>
+          <HStack gap={1.5} alignItems="center" padding={3} width="100%">
+            <VStack gap={0.5} flexGrow={1} alignItems="flex-start">
+              <Text as="h2" font="title3">How Sol reaches you</Text>
+              <Text font="label2" color="fgMuted">{`${preferred.name} · ${scheduleWords(reach)}`}</Text>
+            </VStack>
+            <Icon name={preferred.icon} size="s" color="fg" />
+            <Icon name="caretRight" size="s" color="fgMuted" />
+          </HStack>
+        </Pressable>
+      </FadeIn>
+
+      {/* Notifications and Privacy & data */}
+      <FadeIn delay={0.1}>
+        <Notifications />
+      </FadeIn>
+      <FadeIn delay={0.1}>
+        <PrivacyData />
       </FadeIn>
 
       {/* Demo only: back to a fresh load */}
