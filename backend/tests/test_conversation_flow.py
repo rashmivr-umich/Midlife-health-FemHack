@@ -21,7 +21,7 @@ def test_safety_turns_do_not_count_toward_the_limit():
 
 
 def test_closing_uses_her_name_when_known():
-    assert closing("Maya") == "Thanks, Maya. That's everything for today. Rest well."
+    assert closing("Maya") == "Thanks, Maya. I've saved this. Rest well."
     assert closing("Maya Demo").startswith("Thanks, Maya.")
     assert "Thanks for checking in" in closing(None)
 

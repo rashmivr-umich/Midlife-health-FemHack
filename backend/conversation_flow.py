@@ -23,8 +23,8 @@ YES = re.compile(r"^\W*(yes|yeah|yep|sure|ok(ay)?|please)\b", re.I)
 
 def closing(name=None):
     first = name.split()[0] if name and name.split() else None
-    return f"Thanks, {first}. That's everything for today. Rest well." if first else \
-        "Thanks for checking in. That's everything for today. Rest well."
+    return f"Thanks, {first}. I've saved this. Rest well." if first else \
+        "Thanks for checking in. I've saved this. Rest well."
 
 
 def step_of(turn):
