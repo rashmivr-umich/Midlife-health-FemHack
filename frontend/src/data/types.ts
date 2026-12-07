@@ -20,10 +20,15 @@ export type Topic = {
   evidence: string[];
 };
 
+/** Parts of her life a change got in the way of (for D1). */
+export type ImpactArea = 'work' | 'family' | 'social' | 'exercise' | 'home';
+
 export type CheckIn = {
   id: string;
   date: string; // YYYY-MM-DD
   channel: 'voice' | 'text' | 'app';
+  /** Call length in seconds; null for text. */
+  duration_sec: number | null;
   /** Her own words: the primary record. */
   her_words: string;
   /** An exact quote from her_words. Stored, but not shown by default. */
@@ -32,8 +37,8 @@ export type CheckIn = {
   topics: Record<TopicCode, Topic>;
   /** Do symptoms come and go with her period? */
   F7: { value: 'yes' | 'no' | 'not_sure' | null; source: Source | null };
-  /** How much these get in the way of daily life (0–4). */
-  D1: { value: Bother | null; source: Source | null };
+  /** How much these get in the way of daily life (0–4), with her exact words and the areas affected. */
+  D1: { value: Bother | null; source: Source | null; evidence: string[]; areas: ImpactArea[] };
   period: {
     started_since_last: boolean | null;
     start_date: string | null;

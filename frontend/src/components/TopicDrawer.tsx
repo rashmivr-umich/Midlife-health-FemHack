@@ -7,7 +7,7 @@ import { useReducedMotion } from 'framer-motion';
 import { Serif } from '../brand/Serif';
 import { colors } from '../brand/tokens';
 import type { CheckIn } from '../data/types';
-import { moments, numberWord, series, shortDate, summaryLine, trendLabel, type TrendCode } from '../lib/trends';
+import { moments, series, shortDate, summaryLine, trendLabel, type TrendCode } from '../lib/trends';
 import { NotesToggle } from './NotesToggle';
 import { WeekAxis, WeekChart } from './WeekChart';
 
@@ -66,10 +66,10 @@ export function TopicDrawer({
         <VStack gap={2}>
           <Text as="h3" font="headline">
             {list.length === 0
-              ? code === 'D1'
-                ? 'I pick this up from how you describe your week.'
-                : "This hasn't come up yet."
-              : `What you said · ${numberWord(list.length)} check-in${list.length === 1 ? '' : 's'}`}
+              ? "This hasn't come up yet."
+              : list.every((m) => m.phrases.length > 0)
+                ? 'What you said'
+                : 'Each time it came up'}
           </Text>
           {list.map((m) => (
             <VStack key={m.date} gap={1}>
@@ -82,6 +82,7 @@ export function TopicDrawer({
                 </div>
               ))}
               {m.tapped && <Text font="body">You rated it: {m.tapped}.</Text>}
+              {m.notAnIssue && <Text font="label2" color="fgMuted">Not an issue that week.</Text>}
             </VStack>
           ))}
         </VStack>
