@@ -55,6 +55,87 @@ body {
   white-space: nowrap;
 }
 
+/* ---- Doctor summary, her phone view: highlight cards + collapsed sections ---- */
+.print-only {
+  display: none;
+}
+.sum-card,
+.sum-list {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.06);
+}
+.sum-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.sum-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(17, 17, 17, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.sum-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(92, 92, 92);
+  white-space: nowrap;
+}
+.sum-trend[data-trend='Worse'] {
+  color: rgb(184, 67, 0);
+}
+.sum-row + .sum-row {
+  border-top: 1px solid rgba(17, 17, 17, 0.08);
+}
+.sum-head {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+.sum-head:focus-visible {
+  outline: 2px solid #ff6a1a;
+  outline-offset: -2px;
+  border-radius: 16px;
+}
+.sum-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sum-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+.sum-line {
+  font-size: 13px;
+  color: rgb(92, 92, 92);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doc.doc-inline {
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0 16px 14px 64px;
+  display: grid;
+  gap: 4px;
+}
+
 /* ---- Doctor summary (Prep my notes): a document card on screen, one US Letter page in print ---- */
 .doc {
   background: #fff;
@@ -169,6 +250,7 @@ body {
     min-height: 0 !important;
   }
   .no-print,
+  .screen-only,
   nav {
     display: none !important;
   }
@@ -186,6 +268,9 @@ body {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .print-only {
+    display: block !important;
   }
   .doc,
   .doc * {
@@ -225,11 +310,18 @@ body {
   }
   .doc-grid {
     grid-template-columns: 1fr 1fr;
-    column-gap: 18pt;
+    column-gap: 22pt;
     row-gap: 1pt;
   }
   .doc-row {
+    grid-template-columns: 7em 1fr;
+    gap: 6pt;
+  }
+  .doc-head .doc-row {
     grid-template-columns: 10.5em 1fr;
+  }
+  .doc-row dt {
+    white-space: nowrap;
   }
   .doc-quotes,
   .doc-list {

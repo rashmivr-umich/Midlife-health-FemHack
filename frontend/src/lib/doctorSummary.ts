@@ -14,11 +14,15 @@ export type SummaryTopic = {
   code: TrendCode;
   plain: string;
   clinical: string;
-  /** e.g. "3/4 (a lot) on Dec 4, from her words" */
+  /** e.g. "a lot (3 on a 0–4 scale) on Dec 4, from her words" */
   severity: string;
+  /** Latest level in words, e.g. "a lot"; null if never rated */
+  level: string | null;
+  /** Latest rating 0–4, for ranking the highlights */
+  latest: number | null;
   /** e.g. "In 4 of last 5 check-ins" */
   frequency: string;
-  trend: string;
+  trend: 'Worse' | 'Better' | 'Steady' | 'Too few ratings to tell';
   specifics: string[];
   firstReported: string | null;
 };
@@ -35,10 +39,12 @@ export type DoctorSummary = {
     surgery: string;
     history: string;
   };
-  period: { lines: string[]; note: string | null };
+  period: { lines: string[]; note: string | null; lastGap: number | null };
   quotes: { text: string; date: string }[];
   groups: { title: string; topics: SummaryTopic[] }[];
   factors: { label: string; value: string }[];
+  /** Average reported sleep (hrs), for the one-line summary on her phone */
+  sleepAvg: number | null;
   medications: { name: string; detail: string; started: string }[];
   firstReported: { name: string; date: string }[];
   goals: string[];
@@ -46,6 +52,9 @@ export type DoctorSummary = {
 
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+/** "Oct 2 – Dec 4, 2026", or with both years when they differ. */
+const dateRange = (a: string, b: string) =>
+  a.slice(0, 4) === b.slice(0, 4) ? `${shortDate(a)} – ${longDate(b)}` : `${longDate(a)} – ${longDate(b)}`;
 const sourceWords: Record<Source, string> = { inferred: 'from her words', tapped: 'self-rated' };
 
 const present = (c: CheckIn, code: TrendCode) =>
@@ -56,7 +65,29 @@ const evidence = (c: CheckIn, code: TrendCode) => (code === 'D1' ? c.D1.evidence
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-function trendOf(values: number[]): string {
+// "Mentioned": 2–3 clear details. Skip bare counts with no subject ("twice this week") and vague ones,
+// and near-duplicates: same time/number token ("awake at 3am" / "waking around 3am") or mostly the
+// same words ("about 5 hours" / "about 4 hours some nights"; "too tired" / "tired").
+const VAGUE = /^(same as|rough|twice|once|three times|a few times)\b/i;
+const words = (x: string) => new Set(x.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 || /\d/.test(w)));
+function similar(a: string, b: string) {
+  const A = words(a);
+  const B = words(b);
+  if ([...A].some((w) => /\d/.test(w) && /[a-z]/.test(w) && B.has(w))) return true;
+  const shared = [...A].filter((w) => B.has(w) && !/^\d+$/.test(w)).length;
+  return shared / Math.min(A.size, B.size) >= 0.5 && shared > 0;
+}
+function clearSpecifics(list: string[], max = 3) {
+  const out: string[] = [];
+  for (const x of list) {
+    if (VAGUE.test(x) || out.some((y) => similar(x, y))) continue;
+    out.push(x);
+    if (out.length === max) break;
+  }
+  return out;
+}
+
+function trendOf(values: number[]): SummaryTopic['trend'] {
   if (values.length < 4) return 'Too few ratings to tell';
   const half = Math.min(3, Math.floor(values.length / 2));
   const diff = mean(values.slice(-half)) - mean(values.slice(-2 * half, -half));
@@ -81,11 +112,13 @@ function topicSummary(sorted: CheckIn[], code: TrendCode): SummaryTopic {
     ...summaryTopic[code],
     severity:
       latest && r && r.value !== null
-        ? `${r.value}/4 (${botherWords[r.value]}) on ${shortDate(latest.date)}${r.source ? `, ${sourceWords[r.source]}` : ''}`
+        ? `${botherWords[r.value]} (${r.value} on a 0–4 scale) on ${shortDate(latest.date)}${r.source ? `, ${sourceWords[r.source]}` : ''}`
         : NOT_DISCUSSED,
+    level: r && r.value !== null ? botherWords[r.value] : null,
+    latest: r?.value ?? null,
     frequency: recent.length ? `In ${mentions} of last ${recent.length} check-ins` : NOT_DISCUSSED,
     trend: trendOf(rated.map((c) => rating(c, code).value as number)),
-    specifics: specifics.slice(0, 4),
+    specifics: clearSpecifics(specifics),
     firstReported: first ? first.date : null,
   };
 }
@@ -128,15 +161,19 @@ function periodSection(sorted: CheckIn[], profile: Profile) {
   if (lastGap !== null) lines.push(`${lastGap} days between the last two starts${usualGap ? `; usually about ${usualGap}` : ''}.`);
   const link = [...sorted].reverse().find((c) => c.F7.value !== null);
   if (link) {
-    const words = { yes: 'Yes', no: 'No', not_sure: 'Not sure' }[link.F7.value as 'yes' | 'no' | 'not_sure'];
-    lines.push(`Symptoms seem to follow her cycle: ${words} (${shortDate(link.date)}).`);
+    const when = shortDate(link.date);
+    lines.push(
+      { yes: `She reported symptoms may follow her cycle (${when}).`, no: `She reported symptoms don't seem to follow her cycle (${when}).`, not_sure: `She wasn't sure whether symptoms follow her cycle (${when}).` }[
+        link.F7.value as 'yes' | 'no' | 'not_sure'
+      ],
+    );
   }
   const changed =
     profile.period_status === 'irregular' ||
     list.some((s) => /heavier|lighter/i.test(s.flowNote ?? '')) ||
     (lastGap !== null && usualGap !== null && Math.abs(lastGap - usualGap) > 7);
   if (!lines.length) lines.push(NOT_DISCUSSED);
-  return { lines, note: changed ? periodNote : null };
+  return { lines, note: changed ? periodNote : null, lastGap };
 }
 
 function factorsFrom(sorted: CheckIn[]) {
@@ -154,7 +191,7 @@ function factorsFrom(sorted: CheckIn[]) {
     {
       label: 'Sleep',
       value: sleep.length
-        ? `Reports ~${Math.round(mean(sleep) * 2) / 2} hrs/night (average of ${sleep.length} recent check-in${sleep.length > 1 ? 's' : ''})`
+        ? `~${Math.round(mean(sleep) * 2) / 2} hrs/night (avg., last ${sleep.length})`
         : NOT_DISCUSSED,
     },
     { label: 'Stress', value: stress ? `Reports ${botherWords[stress.value]} (${shortDate(stress.date)})` : NOT_DISCUSSED },
@@ -177,7 +214,7 @@ export function buildDoctorSummary(profile: Profile, checkIns: CheckIn[], notes:
       name: profile.name,
       age: `About ${age} (born ${profile.birth_year})`,
       prepared: today.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      range: sorted.length ? `${longDate(sorted[0].date)} – ${longDate(sorted[sorted.length - 1].date)}` : NOT_DISCUSSED,
+      range: sorted.length ? dateRange(sorted[0].date, sorted[sorted.length - 1].date) : NOT_DISCUSSED,
       checkInCount: sorted.length,
       periodStatus: `${statusWords[profile.period_status]} (self-reported)`,
       birthControl: bc.hormonal === null ? NOT_DISCUSSED : bc.hormonal ? `Yes${bc.method ? ` (${bc.method})` : ''}` : 'No',
@@ -190,6 +227,10 @@ export function buildDoctorSummary(profile: Profile, checkIns: CheckIn[], notes:
       .map((g) => ({ title: g.title, topics: topics.filter((t) => g.codes.includes(t.code)) }))
       .filter((g) => g.topics.length),
     factors: factorsFrom(sorted),
+    sleepAvg: (() => {
+      const h = sorted.map((c) => c.context.sleep_hours).filter((x): x is number => x !== null).slice(-4);
+      return h.length ? Math.round(mean(h) * 2) / 2 : null;
+    })(),
     medications: profile.medications.map((m) => ({
       name: m.name,
       detail: [m.kind === 'supplement' ? 'Supplement' : 'Medication', m.dose].filter(Boolean).join(', '),
