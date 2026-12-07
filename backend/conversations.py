@@ -11,7 +11,7 @@ from backend.cartesia_voice import cartesia_response
 from backend.repository import APIError
 from backend.prompt_manager import checkin_lines, render_template
 from backend.voice_ai import (PAUSE_NO, PAUSE_YES, RESTRICTED, URGENT, answered_frequency, answered_severity, checkin_shortcut,
-                              grounded_checkin_step, IMPACT, wants_pause,
+                              grounded_checkin_step, IMPACT, NUMBER_ASK, wants_pause,
                               should_ask_frequency, supplement_symptoms,
                               completion, context_for, grounded, local_reply, speech_delivery, system_prompt)
 from backend.voice_timing import elapsed_ms, set_timing
@@ -112,6 +112,8 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
             wording = choice(lines[step])
         else:
             wording = answer.text
+        if NUMBER_ASK.search(wording):
+            step, focus, wording = "anything_else", None, invitation
         return Reply(text=wording, disposition="ordinary"), step, focus, True
 
     def turn(text, source, answer):

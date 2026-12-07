@@ -35,3 +35,14 @@ def test_no_impact_question_when_her_words_already_say_how_much():
         assert IMPACT.search(text), text
     for text in ("I had night sweats.", "Kind of foggy.", "Headaches three days this week."):
         assert not IMPACT.search(text), text
+
+
+def test_number_questions_are_caught():
+    from backend.voice_ai import NUMBER_ASK
+    for text in ("When you say “night sweats”, how strong was that, from zero to ten?",
+                 "On a scale of 0‑10, how bad was it?", "How would you rate it?", "How many times did it happen?",
+                 "Out of 10, how was your sleep?", "From 1-10?"):
+        assert NUMBER_ASK.search(text), text
+    for text in ("Was it more of a nuisance, or did it really get in the way?", "What else have you noticed?",
+                 "Anything else on your mind today?", "Sounds like you’re worn out. Want to stop here and pick this up later?"):
+        assert not NUMBER_ASK.search(text), text

@@ -23,6 +23,9 @@ LEAVING = re.compile(
     r"(?:need|have|got) to (?:go|run|head out|sleep|get some sleep)|gotta go|"
     r"(?:can|could) we (?:stop|pause|finish later|do this later)|going to bed|heading to bed)\b", re.I)
 # "I'm tired" / "I'm exhausted" said briefly (a long sentence about her week is a symptom, not a goodbye)
+# Sol never asks her for a number, a scale or a count, whatever the model writes
+NUMBER_ASK = re.compile(r"\b(?:zero|0|one|1) ?(?:to|through|-|–|‑|—) ?(?:ten|10|five|5|four|4)\b|\bscale\b|out of (?:ten|10)\b|"
+                        r"\brate\b|\brating\b|how many (?:times|days|nights|hours)|what number", re.I)
 # Her words already say how much it bothers her, so Sol doesn't ask (the rating is inferred at /finish)
 IMPACT = re.compile(r"\b(?:a little|a bit|slight(?:ly)?|mild(?:ly)?|annoying|nuisance|(?:got|get|gets|getting) in the way|"
                     r"really|a lot|so bad|terrible|awful|horrible|unbearable|brutal|rough|severe|intense|exhausting|"
