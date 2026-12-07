@@ -22,7 +22,8 @@ YES = re.compile(r"^\W*(yes|yeah|yep|sure|ok(ay)?|please)\b", re.I)
 
 
 def closing(name=None):
-    return f"Thanks, {name}. That's everything for today. Rest well." if name else \
+    first = name.split()[0] if name and name.split() else None
+    return f"Thanks, {first}. That's everything for today. Rest well." if first else \
         "Thanks for checking in. That's everything for today. Rest well."
 
 
