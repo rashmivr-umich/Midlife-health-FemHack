@@ -292,8 +292,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now:** Phase 1 (her side, mock data) is complete: Home, Trends, Check-ins list + detail. Waiting for Rashmi's OK on Check-ins (branch `front-end-ui`, not pushed since the last merge).
-**Next:** 1) Merge `front-end-ui` to main after the OK 2) Phase 2: sharing controls + supporter view (`docs/partner-api.md`) 3) Phase 3: doctor summary from her doctor notes
+**Now:** Phase 1 (her side, mock data) is complete and merged to `main`: Home, Trends, Check-ins list + detail. Keep working on branch `front-end-ui`.
+**Next:** 1) Phase 2: sharing controls + supporter view (`docs/partner-api.md`) 2) Phase 3: doctor summary from her doctor notes 3) Merge to main after each phase works
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
@@ -301,7 +301,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 6, ~6:30pm:** Copy now in Sol's first-person voice ("Something I noticed", "Hi Maya, it's Sol"); button "Prep my notes". Trends screen built: top 3 (last 4 weeks), four groups with 10-week lines, period strip on the same week axis, tap any topic for the dates and her exact words.
 - **Dec 6, ~7:30pm:** Trends revised to be actionable: top 3 as cards (one-line summary calculated in code, small trend line, "Add to my doctor notes"), everything else as compact rows with sparklines, topic drawer kept inside the phone frame (chart with labels, her exact words, toggle), period circles with "44 days between your last two periods", and "Prep my notes · N" at the bottom. Chosen topics are saved on the device for Phase 3 (`frontend/src/lib/doctorNotes.ts`).
 - **Dec 6, ~8pm:** Doctor notes: Sol pre-selects topics (same rules as the Home insight), she can add or remove any; labels "Sol suggested" / "You added"; toggle reads "Add to notes" / "Added to notes". `front-end-ui` pushed and merged into `main` (Home + Trends).
-- **Dec 6, ~9pm:** Summary lines now always name the topic ("Night sweats have been rough three weeks in a row"). D1 renamed "How it's affecting your days", with her own words and areas in the mock data; its drawer lists every week the chart shows. Check-ins tab built: list (date, channel, a line of her words, up to 3 topics) and detail (chat bubbles or her text, "What I picked up", tap a topic to highlight where she said it, doctor-notes state synced with Trends). **Phase 1 complete.**
+- **Dec 6, ~9pm:** Summary lines now always name the topic ("Night sweats have been rough three weeks in a row"). D1 renamed "How it's affecting your days", with her own words and areas in the mock data; its drawer lists every week the chart shows. Check-ins tab built: list (date, channel, a line of her words, up to 3 topics) and detail (chat bubbles or her text, "What I picked up", tap a topic to highlight where she said it, doctor-notes state synced with Trends). **Phase 1 complete.** Merged to `main` (~9:15pm).
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `mckinsey-reference.md`).
 
 ---
