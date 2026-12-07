@@ -74,8 +74,14 @@ export function Home({ onStart, onPrepNotes }: { onStart: () => void; onPrepNote
             )}
             <VStack gap={1}>
               {snoozed ? (
-                <Button variant="secondary" block onClick={() => setSnoozed(false)}>
-                  Actually, let's do it now
+                <Button
+                  variant="secondary"
+                  transparent
+                  block
+                  onClick={() => setSnoozed(false)}
+                  style={{ border: '1.5px solid rgba(255,255,255,0.85)', color: '#fff' }}
+                >
+                  Let's do it now
                 </Button>
               ) : (
                 <>

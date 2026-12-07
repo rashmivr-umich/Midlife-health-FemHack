@@ -34,9 +34,10 @@ const topicIcon: Record<TrendCode, IconName> = {
 };
 
 const trendIcon: Record<SummaryTopic['trend'], { icon: IconName | null; word: string }> = {
-  Worse: { icon: 'diagonalUpArrow', word: 'Worse' },
+  // Arrows follow how she's doing, not the symptom level: worse points down, better points up.
+  Worse: { icon: 'diagonalDownArrow', word: 'Worse' },
   Steady: { icon: 'arrowRight', word: 'Steady' },
-  Better: { icon: 'diagonalDownArrow', word: 'Better' },
+  Better: { icon: 'diagonalUpArrow', word: 'Better' },
   'Too few ratings to tell': { icon: null, word: 'Too early to tell' },
 };
 
