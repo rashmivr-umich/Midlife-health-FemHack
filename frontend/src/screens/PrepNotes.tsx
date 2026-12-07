@@ -1,7 +1,9 @@
 // Phase 3: doctor summary ("Prep my notes"). Two views of the same summary:
-// - On her phone: "3 things I'll highlight" cards, then every other section collapsed to an icon,
-//   a title and a one-line summary; tap to see the full section.
-// - On paper (print / save as PDF): the full document, every section open, no icons, one US Letter page.
+// - On her phone: Medications first (collapsed; our clinician flagged meds as most important), then
+//   "3 things I'll highlight" cards, then every other section collapsed to an icon, a title and a
+//   one-line summary; tap to see the full section.
+// - On paper (print / save as PDF): the full document, every section open, no icons, one US Letter
+//   page. Medications come right after the header.
 // Written for her doctor: clinical terms allowed, never a diagnosis. Built in lib/doctorSummary.ts
 // from real data only; the topics are the ones in her doctor notes. Print rules: .doc in index.css.
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
@@ -13,6 +15,7 @@ import { Text } from '@coinbase/cds-web/typography/Text';
 import type { IconName } from '@coinbase/cds-icons';
 import { Label } from '../brand/Label';
 import { Serif } from '../brand/Serif';
+import { careTypes } from '../config/careTeam';
 import { summaryCopy, worthDiscussing } from '../config/doctorSummary';
 import type { CheckIn, HealthHistory } from '../data/types';
 import { buildDoctorSummary, NOT_DISCUSSED, type DoctorSummary, type SummaryTopic } from '../lib/doctorSummary';
@@ -114,12 +117,16 @@ function PhoneSummary({ s }: { s: DoctorSummary }) {
       line: s.sleepAvg !== null ? `Sleep ~${s.sleepAvg} hrs` : NOT_DISCUSSED,
       body: <FactorsBody s={s} />,
     },
-    {
-      icon: 'pillBottle',
-      title: 'Medications',
-      line: s.medications.length ? `${s.medications.length} listed` : NOT_DISCUSSED,
-      body: <MedsBody s={s} />,
-    },
+    ...(s.care.length
+      ? [
+          {
+            icon: 'peopleGroup' as IconName,
+            title: 'Other care and support',
+            line: careSummary(s),
+            body: <CareBody s={s} />,
+          },
+        ]
+      : []),
     {
       icon: 'profile',
       title: 'About you',
@@ -142,6 +149,9 @@ function PhoneSummary({ s }: { s: DoctorSummary }) {
 
   return (
     <VStack gap={3} className="screen-only">
+      <div className="sum-list">
+        <Collapsible icon="pillBottle" title="Medications and supplements" line={s.medications.length ? `${s.medications.length} listed` : NOT_DISCUSSED} body={<MedsBody s={s} />} />
+      </div>
       {top.length > 0 && (
         <VStack gap={1.5}>
           <Label dot>3 things I'll highlight</Label>
@@ -320,6 +330,26 @@ function MedsBody({ s }: { s: DoctorSummary }) {
   );
 }
 
+/** "Dietitian, gym or trainer and 1 more" */
+function careSummary(s: DoctorSummary) {
+  const names = s.care.map((c, i) => {
+    const label = careTypes.find((t) => t.value === c.type)?.label ?? 'Other';
+    return i === 0 ? label : label.toLowerCase();
+  });
+  const first = names.slice(0, 2).join(', ');
+  return names.length > 2 ? `${first} and ${names.length - 2} more` : names.join(' and ');
+}
+
+function CareBody({ s }: { s: DoctorSummary }) {
+  return (
+    <ul className="doc-list">
+      {s.care.map((c) => (
+        <li key={c.line}>{c.line}</li>
+      ))}
+    </ul>
+  );
+}
+
 /* [needs clinician check] whole section: config/doctorSummary.ts */
 function WorthBody() {
   return (
@@ -354,6 +384,10 @@ function SummaryDoc({ s }: { s: DoctorSummary }) {
         <HeaderBody s={s} />
       </header>
       <section>
+        <h3>Medications and supplements</h3>
+        <MedsBody s={s} />
+      </section>
+      <section>
         <h3>Period pattern</h3>
         <PeriodBody s={s} />
       </section>
@@ -369,10 +403,13 @@ function SummaryDoc({ s }: { s: DoctorSummary }) {
         <h3>Other factors (context only)</h3>
         <FactorsBody s={s} />
       </section>
-      <section>
-        <h3>Medications and supplements</h3>
-        <MedsBody s={s} />
-      </section>
+      {s.care.length > 0 && (
+        <section>
+          <h3>Other care and support</h3>
+          {/* One paragraph on paper so the page still fits */}
+          <p>{s.care.map((c) => c.line).join(' ')}</p>
+        </section>
+      )}
       <section>
         <h3>{worthDiscussing.title}</h3>
         <WorthBody />

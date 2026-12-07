@@ -443,8 +443,8 @@ body {
     font-size: 10pt;
   }
   .doc section {
-    padding-top: 6pt;
-    margin-top: 6pt;
+    padding-top: 4pt;
+    margin-top: 4pt;
     break-inside: avoid;
   }
   .doc-foot {

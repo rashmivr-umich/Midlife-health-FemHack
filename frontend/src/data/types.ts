@@ -54,6 +54,21 @@ export type CheckIn = {
   };
 };
 
+export type CareType = 'doctor' | 'dietitian' | 'gym' | 'therapist' | 'physical_therapist' | 'other';
+
+export type CareEntry = {
+  id: string;
+  type: CareType;
+  /** Optional, e.g. "Primary care" */
+  name: string | null;
+  /** Her words, e.g. "2x a week" */
+  frequency: string | null;
+  /** YYYY-MM */
+  since: string | null;
+  /** Hidden from the doctor summary */
+  hidden?: boolean;
+};
+
 export type Profile = {
   id: string;
   name: string;
@@ -73,6 +88,10 @@ export type Profile = {
     source?: 'pharmacy' | 'you';
   }[];
   goals: string[];
+  /** Her wider care: other doctors, dietitian, gym… (Payal's feedback). */
+  care_team?: CareEntry[];
+  /** Whether "Other care and support" goes in the doctor summary. Default true. */
+  care_in_notes?: boolean;
   /** Optional, her own choice from config/profile.ts, or 'prefer_not'. null = not answered. */
   ethnicity?: string | null;
 };

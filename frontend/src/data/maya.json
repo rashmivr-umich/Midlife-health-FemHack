@@ -14,6 +14,11 @@
       { "name": "Cetirizine", "kind": "medication", "dose": "10 mg as needed", "started": "2023-04-01", "source": "pharmacy" },
       { "name": "Magnesium glycinate", "kind": "supplement", "dose": null, "started": "2026-11-08", "source": "you" }
     ],
+    "care_team": [
+      { "id": "care_001", "type": "doctor", "name": "Primary care", "frequency": "yearly", "since": null },
+      { "id": "care_002", "type": "dietitian", "name": null, "frequency": "monthly", "since": "2026-10" },
+      { "id": "care_003", "type": "gym", "name": null, "frequency": "2x a week", "since": null }
+    ],
     "goals": ["Sleep through the night", "Understand what's changing", "Feel ready for my next doctor visit"],
     "ethnicity": null
   },

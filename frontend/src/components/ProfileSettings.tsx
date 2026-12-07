@@ -37,11 +37,11 @@ export function Notifications() {
         <VStack key={n.key} borderedTop gap={0}>
           <HStack justifyContent="space-between" alignItems="center" gap={2} paddingY={1}>
             <VStack gap={0}>
-              <Text font="headline">{n.label}</Text>
+              <Text font="headline" id={`notify-${n.key}`}>{n.label}</Text>
               <Text font="label2" color="fgMuted">{n.description}</Text>
             </VStack>
             <span className="switch-std">
-              <Switch checked={on[n.key]} onChange={() => setNotify(n.key, !on[n.key])} accessibilityLabel={n.label} />
+              <Switch checked={on[n.key]} onChange={() => setNotify(n.key, !on[n.key])} aria-labelledby={`notify-${n.key}`} />
             </span>
           </HStack>
           {n.key === 'appointments' && (

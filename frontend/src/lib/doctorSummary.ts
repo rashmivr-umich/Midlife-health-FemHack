@@ -6,6 +6,7 @@ import { periodNote, recentWindow, summaryGroups, summaryTopic } from '../config
 import type { Bother, CheckIn, Profile, Source } from '../data/types';
 import type { NoteTopic } from './doctorNotes';
 import { ageWords } from './age';
+import { careLine } from '../config/careTeam';
 import { botherWords } from './labels';
 
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -51,6 +52,8 @@ export type DoctorSummary = {
   sleepAvg: number | null;
   medications: { name: string; detail: string; started: string }[];
   firstReported: { name: string; date: string }[];
+  /** "Other care and support": only when she includes it, only entries she didn't hide. Empty = no section. */
+  care: { type: string; line: string }[];
   goals: string[];
 };
 
@@ -243,6 +246,10 @@ export function buildDoctorSummary(profile: Profile, checkIns: CheckIn[], notes:
     firstReported: topics
       .filter((t) => t.firstReported && t.code !== 'D1')
       .map((t) => ({ name: t.plain, date: shortDate(t.firstReported as string) })),
+    care:
+      profile.care_in_notes === false
+        ? []
+        : (profile.care_team ?? []).filter((e) => !e.hidden).map((e) => ({ type: e.type, line: careLine(e) })),
     goals: profile.goals,
   };
 }

@@ -1,18 +1,20 @@
-// "About you" on her Profile, as four section cards: Basics, Health history, Medications &
-// supplements, Goals. Each has one pencil; tapping a row or the pencil opens editing.
+// "About you" on her Profile, as section cards: Basics, Health history, Medications &
+// supplements, Your care team, Goals. Each has one pencil; tapping a row or the pencil opens editing.
 // Hierarchy: section heading > item value > meta (small gray). Anything she hasn't shared reads
 // "Not shared". Edits are saved on the device (lib/profileEdits.ts) and feed the doctor summary.
 // Medications: pharmacy and provider linking aren't built; their sheets say so in one line.
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@coinbase/cds-web/buttons/Button';
 import { IconButton } from '@coinbase/cds-web/buttons/IconButton';
+import { Switch } from '@coinbase/cds-web/controls/Switch';
 import { TextInput } from '@coinbase/cds-web/controls/TextInput';
 import { Icon } from '@coinbase/cds-web/icons/Icon';
 import { HStack, VStack } from '@coinbase/cds-web/layout';
 import { Pressable } from '@coinbase/cds-web/system/Pressable';
 import { Text } from '@coinbase/cds-web/typography/Text';
 import { ethnicityNote, ethnicityOptions, ethnicityWords, NOT_SHARED, PREFER_NOT } from '../config/profile';
-import type { Profile } from '../data/types';
+import { careLabel, careMeta, careTypes } from '../config/careTeam';
+import type { CareEntry, CareType, Profile } from '../data/types';
 import { ageWords } from '../lib/age';
 import { editProfile } from '../lib/profileEdits';
 import { Sheet } from './Sheet';
@@ -387,6 +389,108 @@ function Medications({ meds }: { meds: Med[] }) {
   );
 }
 
+// ---- Your care team ------------------------------------------------------------------
+
+function CareForm({ entry, onSave, onRemove }: { entry: CareEntry | null; onSave: (e: CareEntry) => void; onRemove?: () => void }) {
+  const [type, setType] = useState<CareType>(entry?.type ?? 'doctor');
+  const [name, setName] = useState(entry?.name ?? '');
+  const [frequency, setFrequency] = useState(entry?.frequency ?? '');
+  const [since, setSince] = useState(entry?.since ?? '');
+  const [hidden, setHidden] = useState(entry?.hidden ?? false);
+  const hideId = useId();
+  return (
+    <VStack gap={1.5}>
+      <Text font="label2" color="fgMuted">Only the type is needed.</Text>
+      <Chips label="Type" options={careTypes.map((c) => ({ value: c.value, label: c.label }))} value={type} onChange={setType} />
+      <TextInput label="Name" placeholder="e.g. Primary care" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} compact />
+      <TextInput label="How often" placeholder="e.g. 2x a week" value={frequency} onChange={(e) => setFrequency(e.target.value)} maxLength={40} compact />
+      <label className="field">
+        <Text font="label1">Since</Text>
+        <input type="month" value={since} onChange={(e) => setSince(e.target.value)} />
+      </label>
+      <HStack justifyContent="space-between" alignItems="center" gap={2}>
+        <VStack gap={0}>
+          <Text font="headline" id={hideId}>Hide from doctor notes</Text>
+          <Text font="label2" color="fgMuted">Stays on your profile only.</Text>
+        </VStack>
+        <span className="switch-std">
+          <Switch checked={hidden} onChange={() => setHidden((h) => !h)} aria-labelledby={hideId} />
+        </span>
+      </HStack>
+      <Button
+        variant="primary"
+        block
+        onClick={() =>
+          onSave({ id: entry?.id ?? `care_${Date.now()}`, type, name: name.trim() || null, frequency: frequency.trim() || null, since: since || null, hidden })
+        }
+      >
+        {entry ? 'Save' : 'Add'}
+      </Button>
+      {onRemove && (
+        <Button variant="secondary" block onClick={onRemove}>Remove from my care team</Button>
+      )}
+    </VStack>
+  );
+}
+
+function CareTeam({ entries, inNotes }: { entries: CareEntry[]; inNotes: boolean }) {
+  const [sheet, setSheet] = useState<{ entry: CareEntry | null } | null>(null);
+  const close = () => setSheet(null);
+  const includeId = useId();
+  return (
+    <Section id="about-care" title="Your care team" subtitle="Other care and support you get" pencilLabel="Add to your care team" onPencil={() => setSheet({ entry: null })}>
+      {entries.length ? (
+        <VStack as="ul" gap={0} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          {entries.map((e) => (
+            <li key={e.id} className="about-item">
+              <Pressable onClick={() => setSheet({ entry: e })} background="bg" style={{ width: '100%' }} aria-label={[e.name ?? careLabel(e), careMeta(e), e.hidden ? 'Hidden from doctor notes' : null, 'Edit'].filter(Boolean).join('. ')}>
+                <VStack gap={0.25} alignItems="stretch" paddingY={1.5} width="100%">
+                  <HStack gap={1} alignItems="baseline" justifyContent="space-between">
+                    <Text font="headline" style={{ textAlign: 'left' }}>{e.name ?? careLabel(e)}</Text>
+                    {e.hidden && <Text font="legal" color="fgMuted" style={{ whiteSpace: 'nowrap' }}>Not in notes</Text>}
+                  </HStack>
+                  {careMeta(e) && <Text font="label2" color="fgMuted" style={{ textAlign: 'left' }}>{careMeta(e)}</Text>}
+                </VStack>
+              </Pressable>
+            </li>
+          ))}
+        </VStack>
+      ) : (
+        <Muted>{NOT_SHARED}</Muted>
+      )}
+      <HStack justifyContent="space-between" alignItems="center" gap={2} paddingTop={1} borderedTop>
+        <VStack gap={0}>
+          <Text font="headline" id={includeId}>Include in doctor notes</Text>
+          <Text font="label2" color="fgMuted">Adds "Other care and support" to your summary.</Text>
+        </VStack>
+        <span className="switch-std">
+          <Switch checked={inNotes} onChange={() => editProfile({ care_in_notes: !inNotes })} aria-labelledby={includeId} />
+        </span>
+      </HStack>
+
+      {sheet && (
+        <Sheet title={sheet.entry ? (sheet.entry.name ?? careLabel(sheet.entry)) : 'Add to your care team'} onClose={close} closeLabel="Cancel">
+          <CareForm
+            entry={sheet.entry}
+            onSave={(next) => {
+              editProfile({ care_team: sheet.entry ? entries.map((x) => (x.id === next.id ? next : x)) : [...entries, next] });
+              close();
+            }}
+            onRemove={
+              sheet.entry
+                ? () => {
+                    editProfile({ care_team: entries.filter((x) => x.id !== sheet.entry?.id) });
+                    close();
+                  }
+                : undefined
+            }
+          />
+        </Sheet>
+      )}
+    </Section>
+  );
+}
+
 // ---- About you ----------------------------------------------------------------------
 
 export function AboutYou({ profile: p }: { profile: Profile }) {
@@ -396,6 +500,7 @@ export function AboutYou({ profile: p }: { profile: Profile }) {
       <Basics p={p} />
       <ListSection id="about-history" title="Health history" items={p.health_history} onChange={(xs) => editProfile({ health_history: xs })} placeholder="e.g. Migraines" />
       <Medications meds={p.medications} />
+      <CareTeam entries={p.care_team ?? []} inNotes={p.care_in_notes !== false} />
       <ListSection id="about-goals" title="Goals" items={p.goals} onChange={(xs) => editProfile({ goals: xs })} placeholder="e.g. Sleep through the night" />
     </VStack>
   );
