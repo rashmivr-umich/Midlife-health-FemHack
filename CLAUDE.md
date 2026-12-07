@@ -334,6 +334,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
   - NEW `0e76af0` Irritability ("snapping at my kids", "short-tempered", "everything annoys me") is category mood, labeled with her words so `grounded()` keeps it (prompt v4). `grounded()` itself unchanged.
 - [x] Snehal: `/finish` infers a 0–4 rating (`bother`) on `sol-conversation-flow` (70b03cf), for her review.
 - [ ] Snehal: her extraction drops observations whose label isn't word-for-word in the quote (`grounded()` in `voice_ai.py`): "irritable with my kids", "exhausted", "my sleep is broken" and "snapping at my kids" were all lost. Loosen it (e.g. label may be a summary, quote must be exact)?
+- [ ] Snehal's final `mvp_1` has its own conversation flow (canned opening "Hey! I'm here with you…", severity 0–10 and frequency follow-ups, ends at `review`) and still says "HerCircle" in prompts. Use hers and drop `sol-conversation-flow`, or re-apply our Sol name / closing on top? Conflicts: `ai_settings.yaml`, `conversations.py`, `onboarding.md`, `symptom_extraction.md`, `voice_ai.py`
+- [ ] Her handoff says only "Confirm and save" moves a draft to history; our check-ins auto-save on end. Keep auto-save for the demo?
 - [ ] Groq rate limits: TTS (Orpheus) hit "provider_limit" after 4 replies in a row; the LLM hit 1-minute limits during back-to-back turns. Check limits before the pitch.
 - [ ] Trends assumes one check-in a week; a live check-in a few days after the last mock one shows as its own point. OK for the demo?
 - [ ] Which AI model does the agent use? Snehal's backend calls **Groq** (Whisper, GPT-OSS 120B, Orpheus), not Grok. Confirm, and whether `CONCENTRATE_API_KEY` stays
@@ -358,6 +360,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
+**Now (Dec 7, ~12pm):** Snehal's final `mvp_1` (79cd651) reviewed, nothing changed in code yet. It adds Cartesia streaming TTS (same `/speech` endpoint, `Accept: audio/x-hercircle-pcm`), its own step-based check-in flow (`checkin_lines.md`, ends at step `review`), and family / clinician / employer backends + her Next.js UIs. Merging it into `sol-conversation-flow` conflicts in 5 files (not resolved). `mvp_1` checked out at `../hercircle-backend` (deps installed). New env names added to `.env.example`.
+**Next:** 1) Rashmi adds the Cartesia keys to `.env` 2) run `mvp_1` backend, one short voice check-in to test TTS 3) after Rashmi's OK: front-end plays streamed PCM, treats step `review` as the end, replay switch kept; dashboards per the agreed plan
 **Merged (Dec 7, ~11:30am):** `live-voice` fast-forwarded into `main` (9e7cc08) and pushed; build, data checks and all screens OK on main. Work continues on `live-voice`.
 **Now (Dec 7, ~8am):** Phase 2 step 4 done on `live-voice`: "Noticed by your circle" inbox, Profile dot + Home card, Sam's SMS thread (`#/support/sup_sam/sms`), Reset demo. Seed: one pending note from Sam (Dec 1).
 **Earlier (Dec 7, ~7am):** Phase 3 doctor summary revised on `live-voice` ("Prep my notes" → `#/prep`): phone view = 3 highlight cards + collapsed sections; print = full one-page document (measured ~9.7 of 10.1 in; not re-checked with a real ⌘P yet; `docs/previews/` images are from before this change). Live check-in: Sol's 5-question flow, auto-ends and auto-saves (undo, delete). `live-voice` and `sol-conversation-flow` pushed, nothing merged.
