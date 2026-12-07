@@ -46,3 +46,13 @@ def test_number_questions_are_caught():
     for text in ("Was it more of a nuisance, or did it really get in the way?", "What else have you noticed?",
                  "Anything else on your mind today?", "Sounds like you’re worn out. Want to stop here and pick this up later?"):
         assert not NUMBER_ASK.search(text), text
+
+
+def test_anything_else_is_asked_once():
+    from backend.voice_ai import ANYTHING_ELSE_ASK
+    for text in ("Anything else bothering you today?", "What else have you noticed?", "Was there anything different about today?"):
+        assert ANYTHING_ELSE_ASK.search(text), text
+    for text in ("Was it more of a nuisance, or did it really get in the way?", "Hey! Good to hear from you. How are you feeling today?"):
+        assert not ANYTHING_ELSE_ASK.search(text), text
+    bundle = PromptManager(HERE / "prompts", HERE / "config/ai_settings.yaml", hot_reload=False).current()
+    assert bundle.settings.conversation.close_after_anything_else is True

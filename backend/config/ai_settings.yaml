@@ -22,3 +22,4 @@ conversation:
   ask_frequency: false
   # "Want to stop here and pick this up later?" when she's tired or needs to go
   offer_pause: true
+  close_after_anything_else: true  # once she answers "anything else?", Sol closes ("I'll check in again soon")

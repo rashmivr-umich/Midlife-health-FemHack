@@ -11,7 +11,7 @@ from backend.cartesia_voice import cartesia_response
 from backend.repository import APIError
 from backend.prompt_manager import checkin_lines, render_template
 from backend.voice_ai import (PAUSE_NO, PAUSE_YES, RESTRICTED, URGENT, answered_frequency, answered_severity, checkin_shortcut,
-                              grounded_checkin_step, IMPACT, NUMBER_ASK, wants_pause,
+                              grounded_checkin_step, ANYTHING_ELSE_ASK, IMPACT, NUMBER_ASK, wants_pause,
                               should_ask_frequency, supplement_symptoms,
                               completion, context_for, grounded, local_reply, speech_delivery, system_prompt)
 from backend.voice_timing import elapsed_ms, set_timing
@@ -71,6 +71,10 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
                 return Reply(text=choice(lines["pause_yes"]), disposition="ordinary"), "review", None, False
             if PAUSE_NO.match(text):
                 return Reply(text=choice(lines["pause_no"]), disposition="ordinary"), "anything_else", None, False
+        # "Anything else?" is asked once: whatever she says next is kept, then Sol closes
+        if (flow.close_after_anything_else and turns and previous != "pause_offer"
+                and (previous == "anything_else" or ANYTHING_ELSE_ASK.search(turns[-1].get("reply") or ""))):
+            return Reply(text=choice(lines["review"]), disposition="ordinary"), "review", None, False
         if (flow.offer_pause and wants_pause(text) and previous != "pause_offer"
                 and not any(t.get("step") == "pause_offer" for t in turns)):
             return Reply(text=choice(lines["pause_offer"]), disposition="ordinary"), "pause_offer", None, False

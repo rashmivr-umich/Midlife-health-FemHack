@@ -59,6 +59,7 @@ class ConversationSettings(BaseModel):
     ask_frequency: bool = False
     # Offer to stop and pick up later when she says she's tired, sleepy or needs to go
     offer_pause: bool = True
+    close_after_anything_else: bool = True
 
 
 class AISettings(BaseModel):

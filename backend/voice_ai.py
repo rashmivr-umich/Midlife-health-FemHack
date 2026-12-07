@@ -23,6 +23,8 @@ LEAVING = re.compile(
     r"(?:need|have|got) to (?:go|run|head out|sleep|get some sleep)|gotta go|"
     r"(?:can|could) we (?:stop|pause|finish later|do this later)|going to bed|heading to bed)\b", re.I)
 # "I'm tired" / "I'm exhausted" said briefly (a long sentence about her week is a symptom, not a goodbye)
+# Sol's "anything else?" question, however the model worded it; her next answer ends the check-in
+ANYTHING_ELSE_ASK = re.compile(r"\b(?:anything else|what else|anything different)\b", re.I)
 # Sol never asks her for a number, a scale or a count, whatever the model writes
 NUMBER_ASK = re.compile(r"\b(?:zero|0|one|1) ?(?:to|through|-|–|‑|—) ?(?:ten|10|five|5|four|4)\b|\bscale\b|out of (?:ten|10)\b|"
                         r"\brate\b|\brating\b|how many (?:times|days|nights|hours)|what number", re.I)

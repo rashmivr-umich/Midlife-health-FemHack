@@ -1,4 +1,4 @@
-<!-- version: 7 -->
+<!-- version: 8 -->
 ## symptoms
 Hey! I’m here with you. What’s up today?
 Hey! Good to hear from you. How are you feeling today?
@@ -25,4 +25,4 @@ Of course. I’ve kept what you told me, and we can pick this up later. Rest wel
 Okay, let’s keep going. What else have you noticed?
 
 ## review
-Let’s make sure your notes look right.
+Thanks for checking in. I’ve saved this, and I’ll check in again soon.
