@@ -16,6 +16,12 @@ export const channelName: Record<SupporterChannel, string> = {
   sms: 'Weekly text from Sol',
 };
 
+/** One line under each channel choice. */
+export const channelDescription: Record<SupporterChannel, string> = {
+  link: 'They open their link whenever they like.',
+  sms: 'I also text them once a week with a short update and one idea. They add their number when they join.',
+};
+
 export const neverShared = 'Your words or your conversations with me';
 
 /** Short form for list rows. */

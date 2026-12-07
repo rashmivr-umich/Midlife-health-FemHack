@@ -6,6 +6,7 @@ import { CheckInDetail } from './screens/CheckInDetail';
 import { CheckIns } from './screens/CheckIns';
 import { CircleMember } from './screens/CircleMember';
 import { Home } from './screens/Home';
+import { InviteFlow } from './screens/InviteFlow';
 import { Placeholder } from './screens/Placeholder';
 import { PrepNotes } from './screens/PrepNotes';
 import { Profile } from './screens/Profile';
@@ -58,7 +59,12 @@ export default function App() {
       />
     );
   else if (first === 'profile' && second === 'invite')
-    detail = <Placeholder title="Invite someone" body="Coming in the next step." onBack={back} />;
+    detail = (
+      <InviteFlow
+        onExit={back}
+        onDone={(id) => window.location.replace(`#/profile/circle/${encodeURIComponent(id)}`)}
+      />
+    );
   else if (first === 'profile' && second === 'noticed')
     detail = <Placeholder title="Noticed by your circle" body="Coming in a later step." onBack={back} />;
 

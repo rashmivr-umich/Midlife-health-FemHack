@@ -12,7 +12,11 @@ const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined;
 let cached: CircleState = seedState;
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** Today's date in her time zone, as YYYY-MM-DD. */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 function read(): CircleState {
   let raw: string | null = null;
