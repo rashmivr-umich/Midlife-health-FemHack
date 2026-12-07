@@ -28,3 +28,29 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Highlighted phrase in her words (Check-in detail). Fades in; reduced motion turns it off above. */
+.sol-mark {
+  background: rgba(255, 106, 26, 0.2);
+  color: inherit;
+  border-radius: 4px;
+  padding: 0 2px;
+  margin: 0 -2px;
+  scroll-margin: 120px;
+  animation: sol-mark-in 400ms ease-out;
+}
+@keyframes sol-mark-in {
+  from {
+    background: rgba(255, 106, 26, 0);
+  }
+}
+
+/* Text only screen readers hear */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

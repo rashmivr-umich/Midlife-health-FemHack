@@ -10,14 +10,17 @@ type Props = {
   font?: ComponentProps<typeof Text>['font'];
   color?: ComponentProps<typeof Text>['color'];
   italic?: boolean;
+  /** Cut off after this many lines with "…". */
+  numberOfLines?: number;
 };
 
-export function Serif({ children, as = 'p', font = 'title1', color, italic = false }: Props) {
+export function Serif({ children, as = 'p', font = 'title1', color, italic = false, numberOfLines }: Props) {
   return (
     <Text
       as={as}
       font={font}
       color={color}
+      numberOfLines={numberOfLines}
       style={{ fontFamily: fonts.serif, fontWeight: 400, letterSpacing: '-0.01em', fontStyle: italic ? 'italic' : 'normal' }}
     >
       {children}
