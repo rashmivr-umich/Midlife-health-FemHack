@@ -7,10 +7,21 @@ test("patient opens all health modules and edits tracking data beside confirmed 
   type Manual = { id: string; label: string; kind: string; observed_on: string; details: Record<string, number>; private: boolean;
                   source: string; source_ref: null; version: number; created_at: string };
   let manual: Manual | null = null;
+  let failWindow = true;
+  let releaseEmptyWindow: () => void = () => undefined;
+  const emptyWindow = new Promise<void>((resolve) => { releaseEmptyWindow = resolve; });
   await page.route("**/api/checkin/dashboard**", async (route) => {
     const url = new URL(route.request().url());
     const method = route.request().method();
     if (url.pathname.endsWith("/modules/sleep-energy")) {
+      if (url.searchParams.get("days") === "30") {
+        if (failWindow) {
+          failWindow = false;
+          return route.fulfill({ status: 503, json: { error: { message: "History is unavailable." } } });
+        }
+        await emptyWindow;
+        return route.fulfill({ json: { entries: [], cycle_intervals: [], symptom_overlay: [], truncated: false } });
+      }
       return route.fulfill({ json: { entries: manual ? [manual, voice] : [voice], cycle_intervals: [], symptom_overlay: [], truncated: false } });
     }
     if (url.pathname.endsWith("/entries") && method === "POST") {
@@ -22,6 +33,11 @@ test("patient opens all health modules and edits tracking data beside confirmed 
       expect(body.version).toBe(1);
       manual = { ...manual, ...body, version: 2 };
       return route.fulfill({ json: manual });
+    }
+    if (manual && url.pathname.endsWith(`/entries/${manual.id}`) && method === "DELETE") {
+      expect(url.searchParams.get("version")).toBe("2");
+      manual = null;
+      return route.fulfill({ status: 204 });
     }
     if (url.pathname.endsWith("/import")) {
       const body = route.request().postDataJSON();
@@ -59,6 +75,29 @@ test("patient opens all health modules and edits tracking data beside confirmed 
   });
   await page.getByRole("button", { name: "Import records" }).click();
   await expect(page.getByText("Imported 1. Skipped 1 duplicates and 0 conflicting records.")).toBeVisible();
+  await page.reload();
+  await page.getByText("View chart values as a table").click();
+  await expect(page.getByRole("cell", { name: "7", exact: true })).toBeVisible();
+  await page.getByLabel("History window").selectOption("30");
+  await expect(page.getByRole("alert").filter({ hasText: "History is unavailable." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fictional sleep log" })).toHaveCount(0);
+  await page.getByLabel("History window").selectOption("90");
+  await expect(page.getByText("History is unavailable.")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Fictional sleep log" })).toBeVisible();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(page.getByRole("heading", { name: "Fictional sleep log" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("Night sweats", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fictional sleep log" })).toHaveCount(0);
+  await page.getByLabel("History window").selectOption("30");
+  try {
+    await expect(page.getByText("Loading health history…")).toBeVisible();
+  } finally {
+    releaseEmptyWindow();
+  }
+  await expect(page.getByText("No observations in this time window.")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
 test("patient can log a mood from the homepage and see the updated daily summary", async ({ page }) => {
@@ -87,4 +126,6 @@ test("patient can log a mood from the homepage and see the updated daily summary
   await page.getByRole("button", { name: "Good", exact: true }).click();
   await expect(page.getByText("Logged: Good.")).toBeVisible();
   await expect(page.getByRole("list", { name: "Mood over the last 7 days" })).toContainText("7/10");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Good", exact: true })).toHaveAttribute("aria-pressed", "true");
 });

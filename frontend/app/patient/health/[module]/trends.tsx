@@ -39,7 +39,7 @@ export function PeriodCalendar({ entries, intervals }: { entries: Entry[]; inter
         });
         return <span key={day} aria-label={`${day}${logged.length ? ", logged entry" : ""}`}
           className={`grid min-h-8 place-items-center rounded-md ${logged.length ? "bg-lavender font-bold text-primary" : ""}`}>
-          {index + 1}{logged.some((entry) => entry.details.spotting) ? <span aria-label="spotting">•</span> : null}
+          {index + 1}{logged.some((entry) => entry.details.spotting && entry.observed_on === day) ? <span aria-label="spotting">•</span> : null}
         </span>;
       })}
     </div>
@@ -77,7 +77,9 @@ function measures(entries: Entry[], module: ModuleName) {
   return [...options];
 }
 
-export function HistoricalTrends({ entries, overlay, module }: { entries: Entry[]; overlay: Entry[]; module: ModuleName }) {
+export function HistoricalTrends({ entries, overlay, module, title = "Historical trends", compact = false, scoreScale = false }: {
+  entries: Entry[]; overlay: Entry[]; module: ModuleName; title?: string; compact?: boolean; scoreScale?: boolean;
+}) {
   const options = measures([...entries, ...overlay], module);
   const [selected, setSelected] = useState("");
   const active = options.find(([key]) => key === selected) ?? options[0];
@@ -95,23 +97,23 @@ export function HistoricalTrends({ entries, overlay, module }: { entries: Entry[
               end: Math.min(latest, timestamp(end)) }];
   });
   return <Card className="space-y-4">
-    <h2 className="font-display text-2xl">Historical trends</h2>
+    <h2 className="font-display text-2xl">{title}</h2>
     {active ? <>
-      <label className="grid gap-1 text-sm font-semibold">Measure
+      {(!compact || options.length > 1) && <label className="grid gap-1 text-sm font-semibold">Measure
         <select className="min-h-11 rounded-xl border border-line bg-panel px-3" value={active[0]} onChange={(event) => setSelected(event.target.value)}>
           {options.map(([key, option]) => <option key={key} value={key}>{option.label}</option>)}
         </select>
-      </label>
-      <div className="h-56 w-full min-w-0" aria-hidden="true">
+      </label>}
+      <div className={`${compact ? "h-40" : "h-56"} w-full min-w-0`} aria-hidden="true">
         <ResponsiveContainer>
           <LineChart data={points} margin={{ left: 0, right: 15, top: 10 }}>
             <CartesianGrid stroke="#dbcadd" strokeDasharray="3 5" />
             <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]}
               tickFormatter={(value) => dayLabel.format(value)} tickMargin={8} />
-            <YAxis domain={["auto", "auto"]} width={46} />
+            <YAxis domain={scoreScale ? [0, 10] : ["auto", "auto"]} width={46} />
             <Tooltip labelFormatter={(value) => dayLabel.format(Number(value))} />
             {active[0].startsWith("symptom/") && treatmentAreas.map((area) => (
-              <ReferenceArea key={area.id} x1={area.start} x2={area.end + DAY / 3} fill="#875cbb" fillOpacity={0.15} />
+              <ReferenceArea key={area.id} x1={area.start} x2={area.end} fill="#875cbb" fillOpacity={0.15} />
             ))}
             <Line dataKey="value" name={active[1].label} stroke="#572d63" strokeWidth={2.5} isAnimationActive={false} dot={{ r: 3.5 }} />
           </LineChart>
@@ -126,7 +128,7 @@ export function HistoricalTrends({ entries, overlay, module }: { entries: Entry[
           <tbody>{points.map((point) => <tr key={point.id} className="border-t border-line"><td>{point.date}</td><td>{point.value}</td></tr>)}</tbody>
         </table>
       </details>
-    </> : <p className="text-sm text-muted">Enter a dated numerical observation to show a trend. Undated voice reports are listed below.</p>}
+    </> : <p className="text-sm text-muted">{compact ? "No dated measurements in this window." : "Enter a dated numerical observation to show a trend. Undated voice reports are listed below."}</p>}
     {treatments.length > 0 && <div>
       <h3 className="font-semibold">Recorded treatment timeline</h3>
       <ul className="mt-2 space-y-1 text-sm">{treatments.map((row) => (

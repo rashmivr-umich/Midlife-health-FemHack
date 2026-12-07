@@ -1,5 +1,6 @@
 """Validated runtime settings loaded from the shared workspace environment."""
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
@@ -20,6 +21,10 @@ class Settings(BaseSettings):
     stt_model: str | None = None
     llm_model: str | None = None
     tts_model: str | None = None
+    cartesia_api_key: SecretStr | None = None
+    cartesia_voice_id: str | None = None
+    cartesia_model_id: Literal["sonic-3.6"] | None = None
+    hercircle_dev_tts_provider: Literal["cartesia", "groq"] | None = None
     hercircle_playground_key: SecretStr | None = None
     supabase_url: AnyHttpUrl
     supabase_publishable_key: SecretStr

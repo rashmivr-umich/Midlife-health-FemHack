@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "HerCircle",
-  description: "HerCircle synthetic demo workspace",
+  description: "HerCircle wellbeing and support workspace",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

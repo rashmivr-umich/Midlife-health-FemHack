@@ -133,4 +133,12 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     mount_voice(app, settings, user_repository)
     from backend.health_dashboard import mount_dashboard
     mount_dashboard(app, settings, User)
+    from backend.support import mount_support
+    mount_support(app, settings, User)
+    from backend.supporter_journey import mount_journey
+    mount_journey(app, settings, User)
+    from backend.clinical import mount_clinical
+    mount_clinical(app, settings, User)
+    from backend.employer import mount_employer
+    mount_employer(app, User)
     return app

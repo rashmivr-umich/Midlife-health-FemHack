@@ -125,10 +125,11 @@ class GroqProvider:
             raise APIError(503, "provider_unconfigured", "AI is unavailable in this environment.")
         self.client = AsyncGroq(api_key=key, timeout=timeout, max_retries=0)
 
-    async def transcribe(self, data, mime, config, model):
+    async def transcribe(self, data, mime, config, model, *, rating=False):
         name, mime = audio_type(mime, data, config)
+        options = {"prompt": "The speaker may give a short symptom severity rating. Transcribe only what is spoken."} if rating else {}
         result = await provider_call(self.client.audio.transcriptions.create(
-            file=(name, data, mime), model=model, language="en", response_format="verbose_json",
+            file=(name, data, mime), model=model, language="en", response_format="verbose_json", **options,
         ))
         if result.duration is None or not 0 < result.duration <= config.max_audio_seconds:
             raise APIError(422, "audio_duration", "Use a recording within the configured duration limit.")

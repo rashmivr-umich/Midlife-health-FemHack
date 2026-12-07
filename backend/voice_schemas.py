@@ -25,6 +25,11 @@ class Reply(Strict):
     disposition: Literal["ordinary", "urgent", "restricted"]
 
 
+class CheckinReply(Reply):
+    step: Literal["severity", "frequency", "anything_else", "follow_up", "review"]
+    focus_quote: str | None = Field(max_length=60)
+
+
 class Observation(Strict):
     category: Literal["symptom", "cycle", "sleep", "mood", "cognition", "treatment", "daily_activity",
                       "work", "relationships", "support"]

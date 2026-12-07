@@ -71,6 +71,7 @@ test("patient completes microphone and text check-in, uses fallback, edits and c
   await expect(page.getByText(/Audio could not play/)).toBeVisible();
   await page.getByRole("button", { name: "Use device voice" }).click();
   await page.getByRole("button", { name: "Stop playback" }).click();
+  await expect(page.getByRole("status")).toHaveText("Awaiting response");
   await page.getByRole("button", { name: "Record response" }).click();
   await expect(page.getByRole("status")).toHaveText("Listening");
   const stopRecording = page.getByRole("button", { name: "Stop recording" });
@@ -117,16 +118,15 @@ test("extensions can add body attributes without a hydration warning", async ({ 
   expect(hydrationErrors).toEqual([]);
 });
 
-test("patient homepage runs a hands-free check-in and waits for spoken confirmation", async ({ page }) => {
+test("patient homepage runs a hands-free check-in and stops on a spoken finish and waits for review", async ({ page }) => {
   await page.addInitScript(() => {
-    let captureNumber = 0;
     class Recorder {
       static isTypeSupported() { return true; }
       mimeType = "audio/webm";
       state = "inactive";
       ondataavailable?: (event: { data: Blob }) => void;
       onstop?: () => void;
-      start() { captureNumber++; this.state = "recording"; }
+      start() { this.state = "recording"; }
       stop() {
         this.state = "inactive";
         this.ondataavailable?.({ data: new Blob(["synthetic"], { type: "audio/webm" }) });
@@ -142,8 +142,7 @@ test("patient homepage runs a hands-free check-in and waits for spoken confirmat
         return {
           fftSize: 8,
           getFloatTimeDomainData(data: Float32Array) {
-            const allowed = captureNumber < 3 || document.documentElement.dataset.confirmVoice === "yes";
-            data.fill(allowed && samples++ < 5 ? 0.15 : 0);
+            data.fill(samples++ < 5 ? 0.15 : 0);
           },
         };
       }
@@ -163,24 +162,36 @@ test("patient homepage runs a hands-free check-in and waits for spoken confirmat
       value: (utterance: SpeechSynthesisUtterance) => setTimeout(() => utterance.dispatchEvent(new Event("end")), 20),
     });
   });
-  const speech = ["Today I had hot flashes.", "I’m done.", "Confirm and save."];
+  let speechRequests = 0;
+  const speech = ["Today I had hot flashes.", "Seven.", "It’s done."];
   let transcription = 0;
   let submitted = false;
+  let turns = 0;
+  const confirmedAt = "2026-12-06T19:30:00+00:00";
   await page.route("**/api/checkin/**", async (route) => {
     const endpoint = new URL(route.request().url()).pathname;
-    if (endpoint.endsWith("/dashboard")) return route.continue();
+    if (endpoint.endsWith("/dashboard")) return route.fulfill({ json: {
+      patterns: [], visit_entries: [], recent_checkins: submitted
+        ? [{ id, confirmed_at: confirmedAt, private_count: 0, observations: [
+          { label: "Warm flushes", kind: "symptom", severity: 7, presence: "present" },
+        ] }] : [],
+    } });
     if (endpoint.includes("/consents/")) return route.fulfill({ json: { granted: true } });
-    if (endpoint.endsWith("/speech")) return route.fulfill({ contentType: "audio/wav", body: "synthetic" });
+    if (endpoint.endsWith("/speech")) {
+      speechRequests++;
+      return route.fulfill({ contentType: "audio/wav", body: "synthetic" });
+    }
     if (endpoint.endsWith("/transcriptions")) return route.fulfill({ json: { text: speech[transcription++] } });
     if (endpoint.endsWith("/turns")) {
-      expect(route.request().postDataJSON().text).toBe(speech[0]);
-      return route.fulfill({ json: { id, version: 2, turns: [intro, { ...intro, id: "follow-up", text: speech[0] }] } });
+      expect(route.request().postDataJSON().text).toBe(speech[turns]);
+      const step = ["severity", "anything_else"][turns++];
+      return route.fulfill({ json: { id, version: 1 + turns, turns: [intro, { ...intro, id: step, step }] } });
     }
     if (endpoint.endsWith("/finish")) return route.fulfill({ json: { id, version: 3, turns: [intro], observations: [observation] } });
     if (endpoint.endsWith("/confirm")) {
       submitted = true;
       expect(route.request().postDataJSON().observations[0].label).toBe("Warm flushes");
-      return route.fulfill({ json: { observations: route.request().postDataJSON().observations } });
+      return route.fulfill({ json: { observations: route.request().postDataJSON().observations, confirmed_at: confirmedAt } });
     }
     return route.fulfill({ json: { id, version: 1, turns: [intro], observations: [] } });
   });
@@ -194,12 +205,17 @@ test("patient homepage runs a hands-free check-in and waits for spoken confirmat
   await expect(page.getByLabel(/Allow audio processing/)).toBeChecked();
   await page.getByLabel(/Allow AI processing/).click();
   await expect(page.getByLabel(/Allow AI processing/)).toBeChecked();
+  expect(speechRequests).toBe(0);
   await page.getByRole("button", { name: "Start check-in" }).click();
   await expect(page.getByRole("heading", { name: "Review observations" })).toBeVisible();
   expect(submitted).toBe(false);
   await page.getByRole("textbox", { name: "Observation", exact: true }).fill("Warm flushes");
-  await page.evaluate(() => { document.documentElement.dataset.confirmVoice = "yes"; });
+  await page.getByRole("button", { name: "Confirm and save" }).click();
   await expect(page.getByRole("heading", { name: "Check-in saved" })).toBeVisible();
+  await expect(page.locator("#recent-checkins").getByRole("link", { name: "Warm flushes · 7/10" })).toBeVisible();
+  await expect(page.locator("#recent-checkins time")).toHaveAttribute("datetime", confirmedAt);
+  expect(turns).toBe(2);
   expect(transcription).toBe(3);
   expect(submitted).toBe(true);
+  expect(speechRequests).toBe(3);
 });

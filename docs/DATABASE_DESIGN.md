@@ -56,3 +56,40 @@ Use separate policies per operation, with `USING` and `WITH CHECK` where applica
 - A future import provider can translate an explicit external ID and source namespace into canonical typed records with user review, consent, timestamps, and idempotency. Native connectors and source credentials are out of scope.
 - For Phase 4, a future support feedback record can reference a patient-owned quality-of-life observation and the related support request when one exists. Keep requester, respondent, timestamp, helpfulness and optional comments separate from a general voice transcript. Apply scoped authorization before any disclosure.
 - Future assessments should pair a versioned instrument definition (instrument ID, version, language, release/license metadata and scoring specification) with owner-scoped administrations, explicitly answered item IDs, scoring provenance and completion times. Do not turn voice observations into assessment answers. Official wording, administration and scoring remain blocked on licensing and clinical review. Phase 3 does not store or display official questionnaires.
+
+## Planned identity and enrollment boundaries
+
+| Concept | Ownership, constraints and access |
+| --- | --- |
+| Patient identity | One patient profile per authenticated subject, with no required workspace or sponsor. Provisioning must never permit arbitrary role assignment. Existing record ownership keys stay the same. |
+| Organization membership | Unique actor/workspace membership for staff and administrators with active and revoked states. Membership gives workspace access only. |
+| Care enrollment | Recipient-bound invitation with an expiry and one-time acceptance. Relationship references the patient and relevant clinical workspace. Separate section-scoped grants authorize disclosure. |
+| Benefit entitlement | Optional patient-owned eligibility period, opaque benefit reference and sponsor program. Unique redemption token digest and retry-safe accept. Provide a narrow benefit administration projection without health data or patient activity. |
+| Support authorization | Patient-owned relationship and independent consent scope. Requests enforce active membership, assignment and allowed transitions. Patient feedback is owner-only unless a future explicit share operation is approved. |
+| Employer dataset | Synthetic fixture data keyed solely by program, cohort and period. No patient foreign keys or ownership joins. |
+
+The enrollment model is a design requirement. Phase 3.1 adds no hosted schema and deploys no new RLS grants.
+
+## Phase 4 support circle implementation
+
+Migration `202612060004_support_circle.sql` reuses `hercircle_relationships` and `hercircle_sharing_grants`. Recipient-bound invitation rows preserve pending, accepted, declined and revoked status. Existing accounts with the technical `family` role can represent any type of support person. An invitation is visible only to its participants. Acceptance requires the invited account, is serialized, and grants no sharing scope by default.
+
+Separate support action, event, private feedback and preference tables are default-deny. Supporter action reads require the intended recipient, active relationship, current scope, a share approved for the current acceptance, and a visible action state. Stale, expired or revoked shares cannot be acted on. Cancelling or revoking outstanding actions leaves patient history. Reconnecting does not expose records shared during an earlier relationship. Approved copy is stored separately from medical records. The server rejects common sensitive patterns in practical requests, uses catalog text for AI drafts, and requires a patient preview for manual messages. Pattern filtering cannot recognize every sensitive fact in free text.
+
+Education fixtures are versioned JSON with no patient linkage. Private feedback and preference rows have patient-only read policies. Supporter Ask HerCircle does not query patient data.
+
+## Supporter journey privacy boundary
+
+Migration 005 uses existing accepted relationships and adds versioned consent, an owner-visible consent log and a supporter-only short chat. A consent update stores approved source references, never narrative text. The read procedure authorizes the requester against the current accepted relationship and limits the result to fixed theme codes, date and coarse comparison signal for individually approved eligible observations. Edits require approval of the new source version. Raw health-table RLS stays in place. Old share decisions become inaccessible after disconnecting. Summary and idea caches are bounded in the API process and can only be consulted after the current database projection is authorized.
+
+## Phase 5 Clinical authorization
+
+Migration 006 adds clinical invitations with consent scope, revision and an optional patient-recorded appointment date. Existing clinic workspaces, clinician memberships and patient-clinician relationships are reused. An unaffiliated clinician can provision a personal practice workspace. Invites expire after seven days and bind the existing patient account. An accepted invitation starts without sharing scopes.
+
+Clinical reads require the right clinician, an active practice membership and relationship, and current patient scopes. Patient previews are available only to the patient. The SQL projection excludes private rows, sensitive sexual and urinary data and raw check-in evidence, and includes only approved fields by section. Confirmed voice rows are scoped by their confirmation period when an occurrence date is unavailable. Patient health-table RLS remains owner-only. Revocation invalidates access to reports and cached briefings on later reads.
+
+## Phase 6 Employer reporting
+
+Migration 007 creates employer programs, monthly fixture totals, and quarterly survey fixture counts. The workspace FK requires `employer_demo`. Fixture keys contain an organization, time period and fixed metric only. They have no link to patient accounts, observations or program usage. Primary keys cover the organization and reporting period.
+
+RLS is enabled and raw-table privileges are revoked from browser roles. The secured RPCs expose active employer workspace membership only. The report RPC projects a single calendar quarter and withholds enrollment, engagement or survey figures when either side of the count is below the program minimum. A withheld survey returns neither a percentage nor respondent count. Export uses the same RPC. Database administrators can raise the example threshold from its default of ten. The metric data and sponsorship are illustrative, and the threshold alone cannot guarantee anonymity.

@@ -34,7 +34,7 @@ def send(client, method, path, **options):
     return response
 
 
-def accounts(client, manifest, password):
+def accounts(client, manifest, password, marker=MARKER):
     existing = {}
     wanted = {record["email"] for record in manifest}
     for page in range(1, 1001):
@@ -42,7 +42,7 @@ def accounts(client, manifest, password):
         for user in payload["users"]:
             if user.get("email", "").lower() not in wanted:
                 continue
-            if (user.get("app_metadata", {}).get("hercircle_seed") != MARKER
+            if (user.get("app_metadata", {}).get("hercircle_seed") != marker
                     or not user.get("email_confirmed_at")):
                 raise SeedError("A reserved demo email is already in use by an account outside this seed.")
             existing[user["email"].lower()] = user
@@ -58,7 +58,7 @@ def accounts(client, manifest, password):
             existing[email] = send(
                 client, "POST", "/auth/v1/admin/users",
                 json={"email": email, "password": password, "email_confirm": True,
-                      "app_metadata": {"hercircle_seed": MARKER}},
+                      "app_metadata": {"hercircle_seed": marker}},
             ).json()
         ids.append(str(UUID(existing[email]["id"])))
     return ids

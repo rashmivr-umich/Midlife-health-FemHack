@@ -16,7 +16,7 @@ for (const [role, heading] of [
       await expect(page.getByRole("navigation", { name: "Your portals" })).toHaveCount(0);
       await expect(page.getByText("Synthetic demo", { exact: true })).toHaveCount(0);
     } else {
-      await expect(page.getByText("Synthetic demo · Phase 1 placeholder", { exact: true })).toBeVisible();
+      await expect(page.getByText(role === "family" ? "HerCircle Together" : role === "clinician" ? "HerCircle Clinical · Synthetic demo" : "HerCircle at Work", { exact: true })).toBeVisible();
     }
     await page.reload();
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
@@ -41,4 +41,16 @@ test("invalid credentials show an accessible error", async ({ page }) => {
   await page.getByLabel("Password").fill("incorrect");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.locator("form").getByRole("alert")).toHaveText("The email or password is incorrect.");
+});
+
+
+test("check-in proxy accepts its browser host and rejects cross-origin writes", async ({ request, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  const endpoint = "/api/checkin/conversations";
+  const own = await request.post(endpoint, { headers: { origin } });
+  expect(own.status()).toBe(401); // Origin passed, so session validation ran.
+  for (const wrong of ["https://unrelated.example", "null"]) {
+    const denied = await request.post(endpoint, { headers: { origin: wrong } });
+    expect(denied.status()).toBe(403);
+  }
 });

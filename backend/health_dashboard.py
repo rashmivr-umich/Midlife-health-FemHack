@@ -1,5 +1,5 @@
 """Owner-only tracking, imports, dashboard summaries and optional insight wording."""
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 import re
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -27,7 +27,8 @@ class InsightWording(Strict):
 
 def normalize(entry):
     result = entry.model_dump(mode="json", exclude={"id"})
-    if result["kind"] == "symptom" and any(word in result["label"].casefold() for word in SENSITIVE):
+    if (result["kind"] == "symptom" and not result["details"].get("eligible_sexual_summary")
+            and any(word in result["label"].casefold() for word in SENSITIVE)):
         result["private"] = True
     return result
 
@@ -53,16 +54,20 @@ class HealthRepository:
             rows.append({**row, **normalize(parsed)})
         return rows, len(raw) > MAX_ROWS
 
-    async def overview(self, start, end):
+    async def overview(self, start, end, zone=timezone.utc):
         entries, capped = await self.manual_rows(start, end)
+        start_at = datetime.combine(start, time.min, zone).astimezone(timezone.utc).isoformat()
+        end_at = datetime.combine(end + timedelta(days=1), time.min, zone).astimezone(timezone.utc).isoformat()
         voice = await self.repo.rows("hercircle_confirmed_checkins", params={
             **self.owner, "select": "id,confirmed_at,observations",
-            "and": f"(confirmed_at.gte.{start}T00:00:00Z,confirmed_at.lt.{end + timedelta(days=1)}T00:00:00Z)",
+            "and": f"(confirmed_at.gte.{start_at},confirmed_at.lt.{end_at})",
             "order": "confirmed_at.desc,id", "limit": MAX_ROWS + 1,
         })
-        rows = [*entries, *voice_entries(voice[:MAX_ROWS])]
+        projected = list(voice_entries(voice[:MAX_ROWS]))
+        rows = [*entries, *(row for row in projected if not row["observed_on"]
+                            or start.isoformat() <= row["observed_on"] <= end.isoformat())]
         rows.sort(key=lambda row: (row["observed_on"] or row["created_at"][:10], row["id"]), reverse=True)
-        return rows, capped or len(voice) > MAX_ROWS
+        return rows, capped or len(voice) > MAX_ROWS, recent_checkins(projected)
 
     async def create(self, body):
         values = normalize(body)
@@ -131,15 +136,11 @@ class HealthRepository:
         return {"inserted": len(written), "duplicates": total - len(written) - conflicts, "conflicts": conflicts}
 
 
-def date_window(days=90):
-    today = datetime.now(timezone.utc).date()
-    return today - timedelta(days=days - 1), today
-
-
-async def dashboard_window(repo):
+async def dashboard_window(repo, days=90):
     profile = await repo.profile()
-    today = datetime.now(ZoneInfo(profile.timezone) if profile else timezone.utc).date()
-    return today - timedelta(days=89), today
+    zone = ZoneInfo(profile.timezone) if profile else timezone.utc
+    today = datetime.now(zone).date()
+    return today - timedelta(days=days - 1), today, zone
 
 
 def module_payload(entries, module, capped):
@@ -148,8 +149,30 @@ def module_payload(entries, module, capped):
     overlay = []
     if module == "treatments-labs":
         overlay = [row for row in entries if row["kind"] == "symptom" and not row["private"]
+                   and not row["details"].get("eligible_sexual_summary")
                    and row.get("observed_on") and isinstance(row["details"].get("severity"), int)]
     return {"entries": rows, "cycle_intervals": intervals, "symptom_overlay": overlay, "truncated": capped}
+
+
+def recent_checkins(entries):
+    """Summarize saved voice observations using confirmation time, not symptom onset."""
+    grouped = {}
+    voice = sorted((row for row in entries if row["source"] == "voice"),
+                   key=lambda row: row["created_at"], reverse=True)
+    for row in voice:
+        identity = row["id"].rsplit(":", 1)[0]
+        if identity not in grouped and len(grouped) >= 3:
+            continue
+        receipt = grouped.setdefault(identity, {"id": identity, "confirmed_at": row["created_at"],
+                                                "observations": [], "private_count": 0})
+        if row["private"]:
+            receipt["private_count"] += 1
+        else:
+            receipt["observations"].append({
+                "label": row["label"], "kind": row["kind"], "severity": row["details"].get("severity"),
+                "presence": row["details"].get("presence"),
+            })
+    return list(grouped.values())
 
 
 def mount_dashboard(app, settings, user):
@@ -162,10 +185,11 @@ def mount_dashboard(app, settings, user):
     @app.get("/api/v1/dashboard")
     async def dashboard(repo: user):
         health = await service(repo)
-        start, end = await dashboard_window(repo)
-        entries, capped = await health.overview(start, end)
-        index = {row["id"]: row for row in entries if not row["private"]}
-        patterns = build_patterns(entries, end)
+        start, end, zone = await dashboard_window(repo)
+        entries, capped, receipts = await health.overview(start, end, zone)
+        ordinary = [row for row in entries if not row["details"].get("eligible_sexual_summary")]
+        index = {row["id"]: row for row in ordinary if not row["private"]}
+        patterns = build_patterns(ordinary, end)
         for pattern in patterns:
             pattern["sources"] = [
                 {"id": key, "label": index[key]["label"], "observed_on": index[key]["observed_on"],
@@ -175,15 +199,16 @@ def mount_dashboard(app, settings, user):
         return {
             "counts": {module: sum(in_module(row, module) for row in entries) for module in MODULE_KINDS},
             "patterns": patterns, "window_start": start, "window_end": end, "truncated": capped,
-            "snapshot": daily_snapshot(entries, end),
+            "snapshot": daily_snapshot(ordinary, end),
+            "recent_checkins": receipts,
             "cycle_intervals": cycle_summary([row for row in entries if not row["private"]]),
-            "visit_entries": [row for row in entries if not row["private"]][:12],
+            "visit_entries": [row for row in ordinary if not row["private"]][:12],
         }
 
     @app.get("/api/v1/dashboard/modules/{module}")
     async def module_detail(module: Module, repo: user, days: int = Query(365, ge=7, le=730)):
         health = await service(repo)
-        entries, capped = await health.overview(*date_window(days))
+        entries, capped, _ = await health.overview(*(await dashboard_window(repo, days)))
         return module_payload(entries, module, capped)
 
     @app.post("/api/v1/dashboard/entries", status_code=201)
@@ -207,9 +232,9 @@ def mount_dashboard(app, settings, user):
     async def explain(body: ExplainInput, request: Request, repo: user):
         health = await service(repo)
         await require_consent(repo, "conversational_ai")
-        start, end = await dashboard_window(repo)
-        entries, _ = await health.overview(start, end)
-        pattern = next((item for item in build_patterns(entries, end) if item["id"] == body.pattern_id), None)
+        start, end, zone = await dashboard_window(repo)
+        entries, _, _ = await health.overview(start, end, zone)
+        pattern = next((item for item in build_patterns([row for row in entries if not row["details"].get("eligible_sexual_summary")], end) if item["id"] == body.pattern_id), None)
         if pattern is None:
             raise APIError(404, "pattern_not_found", "There is not enough current evidence for this pattern.")
         direction, fact = verified_wording(pattern)

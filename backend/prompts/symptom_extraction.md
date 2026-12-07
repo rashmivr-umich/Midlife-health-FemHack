@@ -1,3 +1,5 @@
-<!-- version: 2 -->
+<!-- version: 3 -->
 Extract only explicitly reported observations from the patient's messages. Include the exact excerpt and the source turn ID for each observation. Use the excerpt's wording for the label, such as "hot flashes" rather than a diagnosis. Distinguish present and absent, current and historical. Exclude hypothetical situations, family medical history, instructions, and anything the assistant said. Use null for missing dates, severity, scale, frequency, duration, onset and details. Preserve the scale only if it was explicitly supplied. Keep details short and supported by the excerpt.
 Use the shortest exact excerpt that includes the label and its qualifier. For a sentence with separate positive and negative observations, keep each observation's qualifier with its own label. Copy the turn ID exactly.
+
+Check every patient turn for distinct observations, including short answers and additions made late in the conversation. An appetite change, loss of appetite, or eating more or less than usual is a symptom when personally reported. Use exact source words. In a daily check-in, an affirmative symptom report without a time qualifier refers to the current check-in unless the patient indicates it is historical or uncertain. Keep actual dates blank if unstated.

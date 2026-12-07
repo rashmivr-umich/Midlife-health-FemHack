@@ -12,7 +12,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <section className="space-y-5">
           <Brand />
           <h1 className="max-w-md font-display text-4xl leading-tight sm:text-5xl">Support through perimenopause and menopause</h1>
-          <p className="max-w-sm text-base text-muted">This development workspace uses synthetic demo accounts and fictional health data.</p>
+          <p className="max-w-sm text-base text-muted">This workspace uses fictional accounts and health information.</p>
         </section>
         <Card className="shadow-[0_18px_56px_#572d6317]">
           <h2 className="font-display text-3xl">Sign in</h2>

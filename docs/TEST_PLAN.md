@@ -28,3 +28,10 @@ Proposed gates for the reference suite are 100% schema conformance and preservat
 ## Execution and evidence
 
 After implementation starts, PR gates are lint/typecheck, unit and contract tests, migrations against the test database, and the phase's targeted E2E checks. Release gates add the accessibility review, provider smoke and presentation rehearsal. Track fixture revision, commands, test environment and PASS/FAIL/SKIPPED in development status. Coverage unavailable because of credentials or approved setup remains pending.
+
+## Stabilization and voice timing
+
+- Exercise the same patient calendar day in dashboard and module routes across UTC midnight. Keep dated history within the selected window and confirm recent check-in receipts remain visible based on confirmation time.
+- Exercise loading, failed filter requests and recovery. Verify create, edit, chart values, delete, reload and small-screen layout. Verify the mood selection follows the latest saved value while the seven-day chart displays daily averages.
+- Use the existing fictional evaluation cases for grounded extraction and fixed safety actions. Probe first structured content separately from buffered requests. Compare stage durations over multiple conversations and keep each benchmark output to fixture ID, mode, elapsed time and pass/fail.
+- Check the independent patient, invitation and entitlement journeys with real synthetic authenticated roles as each future phase lands. Test that each partner or clinician grant can be revoked separately and that sponsor eligibility grants no health data.

@@ -83,7 +83,7 @@ def test_prompt_template_and_validation():
         Extraction.model_validate({"observations": [{"label": "fictional"}]})
 
 
-def test_route_pipeline_with_mocked_provider_and_repository():
+def test_route_pipeline_with_mocked_provider_and_repository(monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
     from uuid import UUID
@@ -92,7 +92,7 @@ def test_route_pipeline_with_mocked_provider_and_repository():
 
     from backend.main import create_app, user_repository
     from backend.settings import Settings
-    from backend.voice_schemas import Reply
+    from backend.voice_schemas import CheckinReply
 
     actor = UUID("11111111-1111-4111-8111-111111111111")
     checkin_id = "22222222-2222-4222-8222-222222222222"
@@ -127,7 +127,8 @@ def test_route_pipeline_with_mocked_provider_and_repository():
 
     repo = Repo()
     repo.actor = actor
-    app = create_app(Settings(_env_file=None, supabase_url="https://example.com", supabase_publishable_key="mock"))
+    app = create_app(Settings(_env_file=None, supabase_url="https://example.com", supabase_publishable_key="mock",
+                              cartesia_api_key="mock", cartesia_voice_id="mock"))
     app.dependency_overrides[user_repository] = lambda: repo
 
     async def model(**kwargs):
@@ -142,7 +143,13 @@ def test_route_pipeline_with_mocked_provider_and_repository():
             }]}
             content = json.dumps(value)
         else:
-            content = Reply(text="What would you like to share?", disposition="ordinary").model_dump_json()
+            import json
+            turn = json.loads(kwargs["messages"][1]["content"])
+            assert turn["previous_step"] in {"symptoms", "anything_else"}
+            adding = turn["previous_step"] == "anything_else"
+            content = CheckinReply(text="Thanks for adding that. Anything else?", disposition="ordinary",
+                                   step="anything_else" if adding else "severity",
+                                   focus_quote=None if adding else "hot flashes").model_dump_json()
         return SimpleNamespace(choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content=content))],
                                usage=None)
 
@@ -156,7 +163,30 @@ def test_route_pipeline_with_mocked_provider_and_repository():
         session = start.json()
         path = f"/api/v1/conversations/{session['id']}"
         reply = session["turns"][0]["id"]
-        assert client.post(f"{path}/turns/{reply}/speech").headers["content-type"] == "audio/wav"
+        speech = client.post(f"{path}/turns/{reply}/speech")
+        assert speech.headers["content-type"] == "audio/wav"
+        assert speech.headers["server-timing"].startswith("tts;dur=")
+        headers = {"Accept": "audio/x-hercircle-pcm"}
+
+        async def cartesia_stream(*args):
+            yield b"\x01\x00"
+            yield b"\x02\x00"
+
+        monkeypatch.setattr("backend.cartesia_voice.stream_speech", cartesia_stream)
+        streamed = client.post(f"{path}/turns/{reply}/speech", headers=headers)
+        assert streamed.headers["content-type"] == "audio/x-hercircle-pcm"
+        assert streamed.headers["server-timing"].startswith("tts_first_audio;dur=")
+        assert streamed.content == b"\x01\x00\x02\x00"
+        assert ai.speak.await_count == 1
+
+        async def timed_out(*args):
+            raise TimeoutError
+            yield b""
+
+        monkeypatch.setattr("backend.cartesia_voice.stream_speech", timed_out)
+        fallback = client.post(f"{path}/turns/{reply}/speech", headers=headers)
+        assert fallback.headers["content-type"] == "audio/wav"
+        assert ai.speak.await_count == 2
         grants.remove("voice_processing")
         result = client.post("/api/v1/voice/transcriptions", files={"audio": ("fake.wav", fixture_wav(), "audio/wav")})
         assert result.status_code == 403
@@ -164,10 +194,26 @@ def test_route_pipeline_with_mocked_provider_and_repository():
         grants.add("voice_processing")
         result = client.post("/api/v1/voice/transcriptions", files={"audio": ("fake.wav", fixture_wav(), "audio/wav")})
         assert result.json()["text"] == "Today I had hot flashes."
-        assert client.post(f"{path}/turns", json={"text": result.json()["text"], "source": "reviewed_transcript"}).status_code == 201
-        reviewed = client.post(f"{path}/finish").json()
+        for text, step in ((result.json()["text"], "severity"), ("About seven.", "frequency"),
+                           ("Three times.", "anything_else"), ("Appetite change.", "anything_else"), ("No.", "review")):
+            sent = client.post(f"{path}/turns", json={"text": text, "source": "reviewed_transcript"})
+            assert sent.status_code == 201
+            spoken = sent.json()["turns"][-1]
+            assert spoken["step"] == step
+            if text == "Appetite change.":
+                assert spoken["reply"] == "Thanks for adding that. Anything else?"
+            if text in {"About seven.", "Three times.", "No."}:
+                assert "server-timing" not in sent.headers
+        assert client.post(f"{path}/turns", json={"text": "Another turn", "source": "typed"}).status_code == 409
+        finished = client.post(f"{path}/finish")
+        assert finished.headers["server-timing"].startswith("extraction;dur=")
+        reviewed = finished.json()
         assert reviewed["state"] == "review"
-        assert reviewed["observations"][0]["severity"] is None
+        assert reviewed["observations"][0]["severity"] == 7
+        assert reviewed["observations"][0]["severity_scale"] == "0-10"
+        assert reviewed["observations"][0]["frequency"] == "Three times"
+        assert reviewed["observations"][1]["label"] == "Appetite change"
+        assert reviewed["observations"][1]["timing"] == "current"
         assert effects == []
         reviewed["observations"][0]["label"] = "Warm flushes"
         saved = client.post(f"/api/v1/drafts/{checkin_id}/confirm",
@@ -208,3 +254,72 @@ def test_context_limits_preserve_recent_order_and_exclude_flagged_turns():
     assert [turn["id"] for turn in context["recent_turns"]] == ["recent", "new"]
     assert context["confirmed_history"] == [{"label": "first"}]
     assert context_for(turns, history, config, "x" * 300)["recent_turns"] == []
+
+
+def test_short_checkin_skips_only_unambiguous_shortcuts():
+    from backend.voice_ai import checkin_shortcut, grounded_checkin_step
+    from backend.voice_schemas import CheckinReply
+
+    assert checkin_shortcut("severity", "About seven.") == "anything_else"
+    assert checkin_shortcut("severity", "Seven hot flashes.") is None
+    assert checkin_shortcut("anything_else", "I also woke up twice.") is None
+    assert checkin_shortcut("anything_else", "No.") == "review"
+    assert checkin_shortcut("severity", "That’s all.") == "review"
+
+    severity = CheckinReply(text="A question", disposition="ordinary", step="severity", focus_quote="headache")
+    assert grounded_checkin_step(severity, "symptoms", "I had a headache today.") == ("severity", "headache")
+    assert grounded_checkin_step(severity, "symptoms", "I felt anxious.") == ("anything_else", None)
+    assert grounded_checkin_step(severity, "symptoms", "The headache was 7 out of 10.") == ("anything_else", None)
+    assert grounded_checkin_step(severity, "symptoms", "No headache today.") == ("anything_else", None)
+    frequency = severity.model_copy(update={"step": "frequency", "focus_quote": "hot flashes"})
+    assert grounded_checkin_step(frequency, "anything_else", "I had seven hot flashes.") == ("anything_else", None)
+    assert grounded_checkin_step(severity, "symptoms", "Headache today, seven out of ten. I'm done.") == ("review", None)
+
+
+def test_cheerful_delivery_is_for_regular_orpheus_checkin_lines_only():
+    from backend.voice_ai import speech_delivery
+
+    voice = "canopylabs/orpheus-v1-english"
+    assert speech_delivery("Hey there!", "ordinary", voice, "symptoms") == "[cheerful] Hey there!"
+    assert speech_delivery("Please seek help.", "urgent", voice, None) == "Please seek help."
+    assert speech_delivery("Hey there!", "ordinary", "other-model", "symptoms") == "Hey there!"
+
+
+def test_numeric_severity_keeps_scale_and_matches_multiple_named_symptoms():
+    from backend.voice_ai import answered_severity, grounded
+    from backend.voice_schemas import Observation
+
+    def observation(label, evidence):
+        return Observation(category="symptom", label=label, presence="present", timing="current",
+                           frequency=None, severity=None, severity_scale=None, duration=None, onset=None,
+                           details=None, evidence=evidence, turn_id="description")
+
+    text = "Today my headache was seven out of ten and hot flashes four out of ten."
+    turns = [{"id": "description", "text": text, "kind": "ordinary", "step": "anything_else"}]
+    extracted = [observation("headache", "headache"), observation("hot flashes", "hot flashes")]
+    scored = answered_severity(turns, grounded(extracted, turns))
+    assert [(item.severity, item.severity_scale) for item in scored] == [(7, "0-10"), (4, "0-10")]
+
+    turns[0].update(text="Today I had a headache and hot flashes.", step="severity")
+    focused = [{**turns[0], "focus": "headache"}, {"id": "rating", "kind": "ordinary", "text": "About six."}]
+    scored = answered_severity(focused, grounded(extracted, focused))
+    assert [item.severity for item in scored] == [6, None]
+
+    turns.append({"id": "rating", "kind": "ordinary", "text": "The headache was seven."})
+    scored = answered_severity(turns, grounded(extracted, turns))
+    assert [(item.severity, item.severity_scale) for item in scored] == [(7, "0-10"), (None, None)]
+    turns[-1]["text"] = "I'd give it a seven."
+    scored = answered_severity(turns, grounded(extracted[:1], turns))
+    assert (scored[0].severity, scored[0].severity_scale) == (7, "0-10")
+
+
+def test_ambiguous_and_fractional_severity_is_not_misrecorded():
+    from backend.voice_ai import answered_severity
+    from backend.voice_schemas import Observation
+
+    item = Observation(category="symptom", label="headache", presence="present", timing="current",
+                       frequency=None, severity=None, severity_scale=None, duration=None, onset=None,
+                       details=None, evidence="headache", turn_id="description")
+    for text in ("My headache was 7.5 out of 10.", "Headache feels like 6 to 7 out of 10.", "My headache lasted seven minutes."):
+        turns = [{"id": "description", "text": text, "kind": "ordinary"}]
+        assert answered_severity(turns, [item])[0].severity is None

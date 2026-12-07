@@ -1,6 +1,9 @@
 version: 1
 stt_model: whisper-large-v3-turbo
 llm_model: openai/gpt-oss-120b
+tts_provider: cartesia
+cartesia_model: sonic-3.6
+cartesia_first_audio_timeout_seconds: 5
 tts_model: canopylabs/orpheus-v1-english
 voice: autumn
 conversation:
@@ -11,6 +14,6 @@ conversation:
   recent_confirmed_records: 5
   max_tts_characters: 200
   provider_timeout_seconds: 25
-  stt_requests_per_minute: 6
-  turns_per_minute: 6
-  tts_requests_per_minute: 3
+  stt_requests_per_minute: 12
+  turns_per_minute: 12
+  tts_requests_per_minute: 12

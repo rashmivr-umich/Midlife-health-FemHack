@@ -1,6 +1,6 @@
 # Product requirements
 
-HerCircle helps people navigating perimenopause and menopause turn short spoken check-ins into a history they can review and choose to share. Clinics are the proposed care distribution channel. The employer experience demonstrates the B2B2C offering using independent synthetic population data. Success for the presentation means one patient can speak, correct and confirm a symptom, see it in their timeline, share selected information, and export a clinician summary.
+HerCircle helps people navigating perimenopause and menopause turn short spoken check-ins into a history they can review and choose to share. Patients can use HerCircle independently. Clinic invitations and employer benefits are optional enrollment paths. The employer experience demonstrates the B2B2C offering using a separate synthetic population dataset. Success for the presentation means one patient can speak, correct and confirm a symptom, see it in their timeline, share selected information, and export a clinician summary.
 
 ## Roles and journeys
 
@@ -29,3 +29,12 @@ Track completion of the demo journey, number of confirmed versus discarded draft
 ## Phase 3 patient dashboard
 
 The patient homepage keeps the voice check-in and links to Mind & Mood, Cycle & Hormones, Sleep & Energy, Physical Health, Treatments & Laboratory Results, and Support & Quality of Life. Each module presents its own history, optional manual fields and relevant confirmed voice observations. The overview includes evidence-backed weekly comparisons and a private visit-preparation list. The period calendar shows reported dates and historical intervals. Laboratory results retain original units and ranges, and the treatment timeline uses reported dates. Synthetic CSV/XML imports represent a file-based integration preview. Official questionnaire content, native health integrations and sharing workflows remain separate from Phase 3.
+
+## Independent access and the four experiences
+
+- **Patient**. A woman can register directly with verified email, create a patient profile and start tracking without an employer, clinic, invitation or sponsor. Direct registration must lead to the same patient experience as benefit enrollment or a clinician invitation. Signing in through a different enrollment path must never create a second health history.
+- **Support person**. Show patient-approved requests, practical education about offering support, and actions to accept, decline or complete a request. Keep patient feedback private by default. A support relationship has no access to general health history.
+- **Clinician**. Show an authorized roster, longitudinal confirmed observations, patient-reported treatment follow-up, and appointment preparation. Grant access by patient and section for the relevant clinical relationship. Include date windows, missing data and source provenance in clinical summaries.
+- **Employer**. Show synthetic aggregate wellness analytics, benefit descriptions and program configuration. Omit individual health information and real employee-level analytics. Employer sponsorship confers zero access to clinical records, support activity or enrollment-linked use of the patient portal.
+
+The current demo uses pre-confirmed seeded accounts. Self-registration, invitations and benefit enrollment are future implementation requirements.

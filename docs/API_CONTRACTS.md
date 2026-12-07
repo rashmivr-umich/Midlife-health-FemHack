@@ -85,3 +85,52 @@ All routes require patient authorization and use the patient's scoped Supabase a
 | POST `/dashboard/explain` | `{pattern_id}` | `{text:string,source:"groq"|"verified"}`. Requires AI processing consent and a currently verified pattern. The provider receives only a verified qualitative comparison. Rejected wording falls back to that comparison. |
 
 Manual and imported dates are calendar dates. Window boundaries use UTC. Confirmed voice observations are included by confirmation date with a nullable occurrence date and no editable version. Numerical comparisons omit records without verified dates or values. Pattern output includes its date window, number of observed days, computed values, units and contributing observations. Rules represent associations and comparisons, with no causal or clinical guidance.
+
+## Phase 3.1 voice timing
+
+Successful transcription, conversation turn, review and speech requests can carry a `Server-Timing` header. Available metrics are `upload_read` (frontend proxy body read), `stt` (Whisper adapter, including the upstream request), `llm` (buffered reply), `extraction` (all extraction batches), and `tts` (provider and WAV validation). Fixed replies and cached playback can skip provider metrics. Values are milliseconds. The header carries no content or identifiers.
+
+A local URL with `?voiceTiming=1` emits the `hercircle:voice-timing` browser event with only `stage` and `milliseconds`. The instrumented multipart path measures client upload completion separately. Playback intervals end at the media playing or speech synthesis start callback. The application does not persist the events. Use only fictional test material for benchmark runs.
+
+## Phase 4 support circle
+
+All routes use the caller’s verified session and user-scoped Supabase requests. The database procedure checks participant identity, current relationship, applicable scope and state transitions again. The Next.js same-origin proxy exposes these methods under `/api/checkin/support`.
+
+| Method and backend path | Contract |
+| --- | --- |
+| `GET /api/v1/support` | Role-scoped connections, permissions, actions, history, feedback and preferences where authorized, plus the structured education library and action catalog. |
+| `POST /api/v1/support/invite` | Patient provides an existing support account email and relationship type. Returns invitation ID. Invitation expires after seven days and only the named account can respond. |
+| `POST /api/v1/support/invitations/{id}/{decision}` | Recipient accepts or declines. Patient can revoke. |
+| `PUT /api/v1/support/invitations/{id}/permission` | Patient sets a named per-recipient scope and boolean `allowed`. This grants eligibility to receive individual shares. |
+| `POST /api/v1/support/suggest` | Explicit patient request returns a draft ID. Reuses an eligible open draft. With consent, the model selects a bounded action key. The server maps the key to a practical message. |
+| `POST /api/v1/support/share` | Patient approves an optional draft ID, relationship ID, share type, exact message and optional due date. Approval and publication are atomic and separately audited. |
+| `POST /api/v1/support/actions/{id}/{decision}` | Patient cancels. Assigned supporter accepts, declines or completes a request in an allowed state. |
+| `PUT /api/v1/support/actions/{id}/feedback` | Patient stores a rating and optional private comment for a completed action. Sharing any selected feedback uses the separate preview and share flow. |
+| `PUT /api/v1/support/preferences` | Patient stores preferred and blocked action keys. |
+| `POST /api/v1/support/ask` | Supporter submits a general question. Provider context contains the question and education library only. |
+
+All payloads are validated by Pydantic. Outstanding actions with a due date expire at the end of that date in UTC. The API returns stable errors for rejected permissions, unavailable records, stale transitions and rejected message content.
+
+## Supporter journey
+
+- `GET /api/v1/journey` returns the actor’s connections and the sourced education library. Invite, accept, decline and revoke reuse Phase 4 support endpoints.
+- `GET /api/v1/journey/{relationship}/preview` returns the patient’s current summary and eligible observation choices. `POST …/preview` previews a proposed category and observation selection. `PUT …/consent` saves those choices with a new consent version.
+- `GET /api/v1/journey/{relationship}/summary` returns the authorized projection with date window, themes, history, observed improvements, ideas and reading suggestions. `POST …/suggestions` may rank suggested actions with Groq when separate AI processing consent exists. It checks current permissions again before returning.
+- `GET|POST|DELETE /api/v1/journey/chat` reads, appends or clears the caller’s supporter chat. Writes are revision-checked. The assistant can see its own bounded conversation and the general article library.
+
+The Next.js proxy exposes these endpoints at `/api/checkin/journey`. Existing task routes are legacy routes.
+
+## Phase 5 Clinical
+
+- `GET /api/v1/clinical/practice` returns practices, invitations and the authorized roster. `GET /api/v1/clinical/patient` lists the caller’s clinical connections.
+- `POST /api/v1/clinical/practices` provisions an unaffiliated clinician’s workspace. `POST /api/v1/clinical/invite` sends a recipient-bound invitation within an active workspace.
+- `POST /api/v1/clinical/connections/{id}/{accept|decline|revoke}` updates the patient’s invitation. `POST …/{id}/preview` and `PUT …/{id}/sharing` preview and save clinical scopes and an optional patient-recorded appointment date.
+- `GET /api/v1/clinical/patients/{id}?days=7|30|90` uses a fresh authorized projection. `POST …/{id}/brief` requires report and AI permissions. `GET …/{id}/report` requires report permission, returns an attachment and rechecks consent before sending bytes.
+- The clinician-facing patient ID is the connection identifier. Only a current authorized connection can access the observation projection. The application does not grant direct access to raw records.
+
+## Phase 6 HerCircle at Work
+
+- `GET /api/v1/employer` lists the authenticated employer's active organizations and available calendar-quarter start dates.
+- `GET /api/v1/employer/{workspace}?quarter=YYYY-MM-DD` returns the synthetic marker, reporting dates, monthly totals and rates, survey percentages and denominators, recommendations, and illustrative program metadata.
+- `GET /api/v1/employer/{workspace}/report?quarter=YYYY-MM-DD` streams the downloadable PDF from the same scoped, suppressed data. Both requests reauthorize the caller and use `no-store`.
+- Dates must be the first day of a calendar quarter. Other query filters are rejected. An unavailable organization or quarter returns 404. Rates and survey denominators that are suppressed are null. Survey results distinguish suppressed values from unavailable data.

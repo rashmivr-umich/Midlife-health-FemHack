@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { RESPONSE_PAUSE_MS, turnDetector, voiceCommand } from "../app/patient/check-in/turn-detection";
+import { BRIEF_RESPONSE_PAUSE_MS, RESPONSE_PAUSE_MS, turnDetector, voiceCommand } from "../app/patient/check-in/turn-detection";
 
 it("ends a spoken turn after sustained speech followed by silence", () => {
   const detector = turnDetector();
@@ -15,7 +15,19 @@ it("ends a spoken turn after sustained speech followed by silence", () => {
 
 it("matches whole spoken commands and ignores mentions in ordinary speech", () => {
   expect(voiceCommand("I’m done.")).toBe("finish");
+  expect(voiceCommand("Done.")).toBe("finish");
+  expect(voiceCommand("That’s it.")).toBe("finish");
+  expect(voiceCommand("Nothing else.")).toBe("finish");
   expect(voiceCommand("Confirm and save!")).toBe("confirm");
   expect(voiceCommand("I’m done with this medicine")).toBeNull();
   expect(voiceCommand("don't confirm and save")).toBeNull();
+});
+
+it("captures brief rating and confirmation words", () => {
+  const detector = turnDetector(true);
+  detector.sample(0.04, 0);
+  detector.sample(0.04, 70);
+  expect(detector.heardSpeech()).toBe(true);
+  expect(detector.sample(0, 70 + BRIEF_RESPONSE_PAUSE_MS - 1)).toBe(false);
+  expect(detector.sample(0, 70 + BRIEF_RESPONSE_PAUSE_MS)).toBe(true);
 });

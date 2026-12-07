@@ -43,5 +43,6 @@ createServer(async (req, res) => {
   if (url.pathname === "/api/v1/dashboard" && role === "patient") {
     return send(200, { counts: {}, patterns: [], visit_entries: [], truncated: false });
   }
+  if (url.pathname === "/api/v1/employer" && role === "employer") return send(200, []);
   return send(401, { code: "bad_jwt", message: "No valid test session" });
 }).listen(port, "127.0.0.1");

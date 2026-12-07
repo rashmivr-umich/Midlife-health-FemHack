@@ -81,7 +81,7 @@ Complete manual verification before starting Phase 2.
 2. Start FastAPI and Next.js using the commands above. Use the validated `GROQ_API_KEY` and optional `STT_MODEL`, `LLM_MODEL`, and `TTS_MODEL` overrides in the existing environment. Model and turn defaults are in [ai_settings.yaml](backend/config/ai_settings.yaml).
 3. Sign in as the demo patient. The check-in orb is on [patient home](http://localhost:3000/patient), with the [dedicated check-in](http://localhost:3000/patient/check-in) also available. Enable AI text processing and optionally audio. Confirmed-history context is a separate choice.
 4. Tap the orb once with hands-free enabled. It listens after each AI reply and transcribes the completed phrase when you pause. If the browser blocks playback, use **Replay AI reply** or **Use device voice** when available. Turn off **Hands-free voice turns** before starting if you prefer to review and send each transcript manually.
-5. Say **“I’m done”** or choose **Finish and review**. Correct, add or remove observations, then explicitly say **“confirm and save”** or select **Confirm and save**. A discarded check-in saves no confirmed observations. Unconfirmed check-ins expire after 24 hours and the patient's next successful start purges their expired rows. The app does not store raw audio.
+5. Say **“I’m done”** or choose **Finish and review**. The companion stops speaking and releases the microphone. Correct, add or remove observations, then select **Confirm and save**. Use **Stop voice** during the check-in to silence the companion and stop hands-free capture without discarding the conversation. A discarded check-in saves no confirmed observations. Unconfirmed check-ins expire after 24 hours and the patient's next successful start purges their expired rows. The app does not store raw audio.
 
 For the local [prompt playground](http://localhost:3000/developer/playground), run Next.js in development mode and start FastAPI with a private `HERCIRCLE_PLAYGROUND_KEY`. This workspace stores the key in the ignored `.env.phase2-local` file. In a new terminal at the project root:
 
@@ -136,3 +136,67 @@ set +a
 ```
 
 Set `HERCIRCLE_TEST_INSIGHT_LLM=1` to include one live AI explanation in the hosted test. Test rows are synthetic and removed at the end of the run.
+
+## Phase 3.1 voice benchmark
+
+Autumn remains the default. Select **Device voice** on the check-in to try browser speech for the full conversation. Device speech availability, quality and processing location depend on the browser and installed voice. Use text if neither voice is available.
+
+Run the provider benchmark from the repository root. It uses only the existing fictional evaluation fixtures and does not change configured models. The optional browser benchmark needs the local frontend and API, the seeded demo patient, Chrome and macOS `say`. It supplies a fictional WAV and a deterministic speech envelope for the detector, discards the resulting drafts and prints stage durations.
+
+```sh
+.venv/bin/python scripts/benchmark_voice.py
+set -a
+source .env.phase1-demo
+set +a
+.tools/node/bin/node scripts/benchmark_voice_browser.mjs
+```
+
+The browser script defaults to `http://localhost:3000`. Set `HERCIRCLE_BENCHMARK_URL` for another local frontend. Build-time frontend overrides are `NEXT_PUBLIC_HERCIRCLE_VAD_PAUSE_MS`, `NEXT_PUBLIC_HERCIRCLE_VAD_BRIEF_PAUSE_MS` and `NEXT_PUBLIC_HERCIRCLE_VAD_SPEECH_LEVEL`. STT, LLM and TTS keep their separate settings in `backend/config/ai_settings.yaml` and corresponding runtime model overrides.
+
+## HerCircle Together demo
+
+Use the existing synthetic Supabase project. Apply [the invitation migration](supabase/migrations/202612060004_support_circle.sql) if it has not been applied, followed by [the journey migration](supabase/migrations/202612060005_supporter_journey.sql). Restart FastAPI and Next.js so both serve the new routes.
+
+As Maya, open **My Support Circle** and select a connected person. Choose topics for this week, optionally exclude individual observations under **Fine-tune entries**, then open **Preview changes** and save. Use **Revoke access** to end sharing. Recorded sexual health entries stay private by default. A patient may explicitly make a manual sexual wellbeing observation eligible, then separately approve it in the circle. Entries marked private remain excluded.
+
+For a synthetic weekly view, run the Maya/Alex authorization seed. This reuses recent observations created by the Maya demo seed and preserves any existing consent. If Maya’s synthetic observations are outside the recent window, use the patient view to inspect their dates before running the seed. The seed will not invent current status from old observations.
+
+```sh
+set -a
+source .env.phase1-demo
+set +a
+.venv/bin/python scripts/seed_supporter_journey.py
+```
+
+As Alex, open **HerCircle Together** and tap the voice orb. Pause to send a turn, then speak again after the reply. Say “I’m done” or tap the orb to stop. The assistant saves up to 12 exchanges in the supporter account. Expand **Type or view your conversation** to type or clear history. Shared wellbeing and educational articles are further down the page. The older task demo data remains in place for compatibility. The Together screens use the new understanding and education experience.
+
+## Patient check-in speech
+
+`backend/config/ai_settings.yaml` selects Cartesia Sonic 3.6 as the primary voice for supported check-in browsers. Set `CARTESIA_API_KEY` and `CARTESIA_VOICE_ID` in the backend environment. The SDK is pinned in `backend/requirements.txt`. Restart the backend after changing credentials. No database migration is needed.
+
+For development only, start FastAPI with `HERCIRCLE_DEV_TTS_PROVIDER=groq` to force Orpheus, or use `cartesia` to restore the primary choice. These values are ignored outside development. Device voice is also available in the patient check-in. A provider failure before streaming starts falls back to Orpheus. If a Cartesia stream is interrupted after it begins, use the visible text or explicitly replay the reply.
+
+Add `?voiceTiming=1` to the patient URL for local timing events. The backend logs Cartesia character counts and timing metadata without transcript text.
+
+## HerCircle Clinical demo
+
+Apply [migration 006](supabase/migrations/202612060006_clinical.sql) after the Together migrations, then restart Next.js and FastAPI. Use the existing fictional Maya and Dr. Rivera accounts. Populate clinical sharing from the existing Maya fixtures with:
+
+```sh
+set -a
+source .env.phase1-demo
+set +a
+.venv/bin/python scripts/seed_clinical.py
+```
+
+Open **Clinician** as Dr. Rivera. Search for Maya, choose 7, 30 or 90 days, then open the briefing or download a printable PDF. The AI briefing option runs on demand when the patient allows both reports and AI processing. As Maya, open **My Healthcare Provider** to accept an invitation, preview shared sections, record an optional appointment date or revoke consent. Use another synthetic connection to rehearse revocation without disconnecting the demo roster. The seed preserves an existing connection and its choices.
+
+To add Priya Shah and Evelyn Brooks, load the same private demo credentials and run `.venv/bin/python scripts/seed_clinical_roster.py --as-of 2026-12-07`. Use a date appropriate for the demo environment on the initial run and keep the same date for reruns. The script uses the server key to provision marked fictional accounts, then imports their records and applies sharing using their own sessions. The clinician dashboard shows all three patients. Each patient overview puts trend charts and the pre-visit briefing beside one another, with source observations available on demand.
+
+## HerCircle at Work demo
+
+In the existing development Supabase project, open **SQL Editor → New query**. Paste the complete [migration 007](supabase/migrations/202612060007_employer.sql) and run it once. The migration seeds the organization-wide fictional metrics. It reuses the existing Phase 1 employer account and workspace. Open [the employer portal](http://localhost:3000/employer) as `hercircle-demo-employer@example.com` with the existing local demo password.
+
+Start with **Q3 2026**, showing 240 eligible, 120 enrolled, 50% adoption, 75.8% engagement and 83% satisfaction. Switch to **Q1 2026** to see survey suppression. Download each period's quarterly report and compare it with the selected dashboard. In **Benefits**, the enrollment code, sponsorship term and employee onboarding instructions are illustrative.
+
+Adoption divides month-end voluntary enrollment by eligible headcount. Engagement divides enrollees with at least one qualifying interaction that month by enrolled employees. The overview uses the last available month in the selected quarter. Satisfaction and workforce measures divide selected responses by the eligible responses to that survey question. Published survey values show their denominator. Finance and individual participation tracking are outside this demo.

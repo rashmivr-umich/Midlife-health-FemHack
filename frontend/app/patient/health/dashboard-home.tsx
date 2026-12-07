@@ -15,7 +15,11 @@ type Pattern = {
 };
 type Dashboard = { counts: Record<ModuleName, number>; patterns: Pattern[]; visit_entries: Entry[];
   window_start: string; window_end: string; truncated: boolean; snapshot?: Snapshot;
+  recent_checkins?: RecentCheckin[];
   cycle_intervals?: { start: string; next_start: string; days: number }[] };
+
+type RecentCheckin = { id: string; confirmed_at: string; private_count: number;
+  observations: { label: string; kind: Entry["kind"]; severity: number | null; presence: string | null }[] };
 
 export function HealthDashboard({ canExplain }: { canExplain: boolean }) {
   const [data, setData] = useState<Dashboard | null>(null);
@@ -28,14 +32,16 @@ export function HealthDashboard({ canExplain }: { canExplain: boolean }) {
 
   useEffect(() => {
     let active = true;
+    let sequence = 0;
     const refresh = async () => {
+      const current = ++sequence;
       try {
         const next = await dashboardAPI<Dashboard>();
-        if (active) { setData(next); setError(""); }
+        if (active && current === sequence) { setData(next); setError(""); }
       } catch (failure) {
-        if (active) setError(failure instanceof Error ? failure.message : "Could not load insights.");
+        if (active && current === sequence) setError(failure instanceof Error ? failure.message : "Could not load insights.");
       } finally {
-        if (active) setLoading(false);
+        if (active && current === sequence) setLoading(false);
       }
     };
     void refresh();
@@ -57,6 +63,7 @@ export function HealthDashboard({ canExplain }: { canExplain: boolean }) {
 
   return (
     <div className="grid gap-5">
+      {data && <RecentCheckins checkins={data.recent_checkins ?? []} />}
       {data?.snapshot && <DailyOverview snapshot={data.snapshot}
         onSaved={() => window.dispatchEvent(new Event("hercircle:health-changed"))} />}
       <HealthModules />
@@ -108,6 +115,35 @@ export function HealthDashboard({ canExplain }: { canExplain: boolean }) {
       </Card>
     </div>
   );
+}
+
+function RecentCheckins({ checkins }: { checkins: RecentCheckin[] }) {
+  return <Card id="recent-checkins" className="scroll-mt-4 space-y-3">
+    <h2 className="font-display text-2xl">Recent check-ins</h2>
+    {checkins.length ? <ul className="divide-y divide-line">
+      {checkins.map((checkin) => <li key={checkin.id} className="space-y-2 py-3">
+        <p className="text-sm text-muted">Saved <time dateTime={checkin.confirmed_at}>
+          {new Date(checkin.confirmed_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+        </time></p>
+        <ul className="flex flex-wrap gap-2">
+          {checkin.observations.map((item, index) => {
+            const matchingModule = Object.entries(modules).find(([, value]) =>
+              (value.kinds as readonly Entry["kind"][]).includes(item.kind));
+            return <li key={index}>
+              <Link href={`/patient/health/${matchingModule?.[0] ?? "physical-health"}`}
+                className="inline-flex min-h-9 items-center gap-1 rounded-full bg-lavender px-3 text-sm font-medium text-primary hover:underline">
+                {item.label}{item.presence === "absent" ? " · reported absent" : ""}
+                {item.severity !== null ? ` · ${item.severity}/10` : ""}
+              </Link>
+            </li>;
+          })}
+          {checkin.private_count > 0 && <li className="self-center text-sm text-muted">
+            {checkin.private_count} private {checkin.private_count === 1 ? "observation" : "observations"}
+          </li>}
+        </ul>
+      </li>)}
+    </ul> : <p className="text-sm text-muted">Your confirmed voice observations will appear here.</p>}
+  </Card>;
 }
 
 function HealthModules() {

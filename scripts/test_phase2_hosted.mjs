@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "../frontend/node_modules/playwright/index.mjs";
 import { createClient } from "../frontend/node_modules/@supabase/supabase-js/dist/index.mjs";
 
-const home = "http://localhost:3000";
+const home = process.env.HERCIRCLE_BENCHMARK_URL || "http://localhost:3000";
+const cartesia = process.argv.includes("--cartesia");
 const password = process.env.HERCIRCLE_DEMO_PASSWORD;
 const developerKey = process.env.HERCIRCLE_PLAYGROUND_KEY;
 assert(password && process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY,
@@ -72,7 +73,7 @@ try {
   const page = await context.newPage();
   if (!playgroundOnly) {
     // The capture source is fictional PCM. The app, multipart request, provider and media playback are real.
-    await page.addInitScript((encoded) => {
+    await page.addInitScript(({ encoded, cartesia }) => {
       const bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
       class FixtureRecorder {
         static isTypeSupported() { return true; }
@@ -93,24 +94,53 @@ try {
         output.addEventListener("playing", () => document.documentElement.setAttribute("data-test-played", "yes"));
         return output;
       };
-    }, fixture);
+      if (cartesia) {
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          const result = start.apply(this, args);
+          this.addEventListener("ended", () => {
+            document.documentElement.setAttribute("data-test-played", "yes");
+          }, { once: true });
+          return result;
+        };
+        window.voiceMeasurements = [];
+        window.addEventListener("hercircle:voice-timing", ({ detail }) => window.voiceMeasurements.push(detail));
+      }
+    }, { encoded: fixture, cartesia });
     stage = "real patient sign-in and consent";
     await login(page, "patient");
+    stage = "patient check-in page";
+    if (cartesia) await page.goto(home + "/patient?voiceTiming=1");
     await page.getByRole("heading", { name: "Voice check-in" }).waitFor();
+    stage = "patient voice settings";
     await page.locator("summary").filter({ hasText: /^(Set up voice|Voice settings)$/ }).click();
     await page.getByLabel("Hands-free voice turns").uncheck();
+    stage = "voice processing consent";
     await ensureChoice(page, /Allow audio processing/);
+    stage = "AI processing consent";
     await ensureChoice(page, /Allow AI processing/);
     stage = "live intro and playable speech";
-    await responseOf(page, "/api/checkin/conversations", () => page.getByRole("button", { name: "Start check-in" }).click());
+    const speech = cartesia ? page.waitForResponse((value) => value.url().endsWith("/speech"), { timeout: 15000 }) : null;
+    await responseOf(page, "/api/checkin/conversations", () => page.getByRole("button", { name: "Start check-in" }).press("Enter"));
+    if (speech) assert.equal((await speech).headers()["content-type"], "audio/x-hercircle-pcm");
     await page.waitForFunction(() => document.documentElement.getAttribute("data-test-played") === "yes", null, { timeout: 45000 });
-    console.log("PASS hosted check-in intro and real Orpheus playback");
+    await page.getByRole("button", { name: "Record response" }).waitFor();
+    console.log(`PASS hosted check-in intro and real ${cartesia ? "Cartesia" : "Orpheus"} playback`);
     stage = "live transcription and multi-turn follow-up";
     await page.getByRole("button", { name: "Record response" }).click();
     const transcribed = await responseOf(page, "/voice/transcriptions",
       () => page.getByRole("button", { name: "Stop recording" }).click());
     assert((await transcribed.json()).text.match(/hot flashes|night sweats/i));
+    if (cartesia) await page.evaluate(() => document.documentElement.removeAttribute("data-test-played"));
+    const followUpAudio = cartesia
+      ? page.waitForResponse((response) => response.url().endsWith("/speech"), { timeout: 15000 }) : null;
     await responseOf(page, "/turns", () => page.getByRole("button", { name: "Send response" }).click());
+    if (followUpAudio) {
+      assert.equal((await followUpAudio).headers()["content-type"], "audio/x-hercircle-pcm");
+      await page.waitForFunction(() => document.documentElement.getAttribute("data-test-played") === "yes", null, { timeout: 15000 });
+      await page.getByRole("button", { name: "Record response" }).waitFor();
+      console.log("PASS live conversational reply played through Cartesia");
+    }
     await page.getByLabel("Type your response").fill("Today I had hot flashes twice and they disrupted my sleep.");
     const turn = await responseOf(page, "/turns", () => page.getByRole("button", { name: "Send response" }).click());
     assert((await turn.json()).turns.length === 3);
@@ -145,7 +175,8 @@ try {
     }
     console.log("PASS hosted confirmed-record patient isolation under actual Supabase RLS");
   }
-  await verifyPlayground(page);
+  if (cartesia) console.log(JSON.stringify(await page.evaluate(() => window.voiceMeasurements)));
+  else await verifyPlayground(page);
 } catch (error) {
   console.error(`FAIL ${stage}: ${error.name}${error.code ? ` (${error.code})` : ""}`);
   process.exitCode = 1;

@@ -1,12 +1,20 @@
 """Patient-owned conversation, review, speech, and confirmation routes."""
 from contextlib import asynccontextmanager
+from secrets import choice
+from time import perf_counter
 from uuid import UUID, uuid4
 
 from fastapi import Request, Response
 
+from backend.cartesia_voice import cartesia_response
+
 from backend.repository import APIError
-from backend.voice_ai import context_for, completion, grounded, local_reply, system_prompt, URGENT, RESTRICTED
-from backend.voice_schemas import Confirmation, Extraction, Reply, TurnInput
+from backend.prompt_manager import checkin_lines, render_template
+from backend.voice_ai import (RESTRICTED, URGENT, answered_frequency, answered_severity, checkin_shortcut, grounded_checkin_step,
+                              should_ask_frequency, supplement_symptoms,
+                              completion, context_for, grounded, local_reply, speech_delivery, system_prompt)
+from backend.voice_timing import elapsed_ms, set_timing
+from backend.voice_schemas import CheckinReply, Confirmation, Extraction, Reply, TurnInput
 
 TABLE = "hercircle_checkins"
 
@@ -42,32 +50,49 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
         if row["state"] != "active":
             raise APIError(409, "checkin_closed", "This check-in is already in review or complete.")
 
-    async def reply(request, repo, text, turns, prompt_bundle):
+    async def reply(request, response, repo, text, turns, previous, consents, prompt_bundle):
         fixed = local_reply(text)
         if fixed:
-            return fixed
+            return fixed, None, None, False
+        lines = checkin_lines(prompt_bundle.prompts["checkin_lines"].text)
+        recent_replies = {turn["reply"].casefold() for turn in turns[-2:]}
+        invitations = [line for line in lines["anything_else"] if line.casefold() not in recent_replies]
+        invitation = choice(invitations or lines["anything_else"])
+        shortcut = checkin_shortcut(previous, text)
+        if shortcut == "anything_else" and previous == "severity":
+            last = turns[-1]
+            focus = last.get("focus")
+            if last.get("step") == "severity" and should_ask_frequency(focus, last["text"]):
+                wording = render_template(choice(lines["frequency"]), {"focus": focus})
+                return Reply(text=wording, disposition="ordinary"), "frequency", focus, False
+        if shortcut:
+            return Reply(text=invitation if shortcut == "anything_else" else choice(lines[shortcut]),
+                         disposition="ordinary"), shortcut, None, False
         config = prompt_bundle.settings
         limiter.take(repo.actor, "llm", config.conversation.turns_per_minute)
-        consents = await repo.consents()
         history = (await repo.confirmed_context(config.conversation.recent_confirmed_records)
                    if any(c.purpose == "confirmed_history_context" and c.granted for c in consents) else [])
         context = context_for(turns, history, config.conversation, text)
-        context["latest_patient_text"] = text
+        context.update(latest_patient_text=text, previous_step=previous)
         names = ("base_system", "voice_companion", "daily_checkin", "safety_guidelines")
-        if not turns:
-            names += ("onboarding",)
         async with using_ai(request) as ai:
+            started = perf_counter()
             answer, _ = await completion(ai, settings.llm_model or config.llm_model,
-                                         system_prompt(prompt_bundle, names), context, Reply)
-        if answer.disposition == "urgent":
-            return Reply(text=URGENT, disposition="urgent")
-        if answer.disposition == "restricted":
-            return Reply(text=RESTRICTED, disposition="restricted")
-        if (len(answer.text) > config.conversation.max_tts_characters or answer.text.count("?") != 1
-                or not answer.text.endswith("?") or any(t.get("reply") == answer.text for t in turns)):
-            return Reply(text="What else about how you have been feeling would you like to mention?",
-                         disposition="ordinary")
-        return answer
+                                         system_prompt(prompt_bundle, names), context, CheckinReply)
+            set_timing(response.headers, llm=elapsed_ms(started))
+        if answer.disposition != "ordinary":
+            return Reply(text=URGENT if answer.disposition == "urgent" else RESTRICTED,
+                         disposition=answer.disposition), None, None, True
+        step, focus = grounded_checkin_step(answer, previous, text)
+        if step in {"severity", "frequency"}:
+            wording = render_template(choice(lines[step]), {"focus": focus})
+        elif step == "anything_else" and (step != answer.step or answer.text.casefold() in recent_replies):
+            wording = invitation
+        elif step == "review":
+            wording = choice(lines[step])
+        else:
+            wording = answer.text
+        return Reply(text=wording, disposition="ordinary"), step, focus, True
 
     def turn(text, source, answer):
         return {"id": str(uuid4()), "text": text, "source": source,
@@ -82,10 +107,11 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
         await require_consent(repo, "conversational_ai")
         await repo.rows("rpc/hercircle_purge_my_checkins", method="POST", json={})
         prompt_bundle = bundle(request)
-        answer = await reply(request, repo, "", [], prompt_bundle)
-        await require_consent(repo, "conversational_ai")
+        answer = Reply(text=choice(checkin_lines(prompt_bundle.prompts["checkin_lines"].text)["symptoms"]),
+                       disposition="ordinary")
         rows = await repo.rows(TABLE, method="POST",
-                               json={"turns": [turn("", "intro", answer)], "prompt_versions": prompt_versions(prompt_bundle)},
+                               json={"turns": [{**turn("", "intro", answer), "step": "symptoms"}],
+                                     "prompt_versions": prompt_versions(prompt_bundle)},
                                headers={"Prefer": "return=representation"})
         return rows[0]
 
@@ -94,18 +120,28 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
         return await get(repo, checkin)
 
     @app.post("/api/v1/conversations/{checkin}/turns", status_code=201)
-    async def append(checkin: UUID, payload: TurnInput, request: Request, repo: user):
+    async def append(checkin: UUID, payload: TurnInput, request: Request, response: Response, repo: user):
         row = await get(repo, checkin)
         require_active(row)
-        await require_consent(repo, "conversational_ai")
+        consents = await require_consent(repo, "conversational_ai")
         if len(row["turns"]) >= 13:
             raise APIError(409, "turn_limit", "This check-in is full. Finish to review its observations.")
         prompt_bundle = bundle(request)
-        answer = await reply(request, repo, payload.text, row["turns"], prompt_bundle)
-        await require_consent(repo, "conversational_ai")
+        previous = next((item["step"] for item in reversed(row["turns"]) if item.get("step")), None)
+        if previous == "review":
+            raise APIError(409, "checkin_review_ready", "This check-in is ready to review.")
+        answer, step, focus, used_provider = await reply(
+            request, response, repo, payload.text, row["turns"], previous, consents, prompt_bundle)
+        if used_provider:
+            await require_consent(repo, "conversational_ai")
         versions = {"conversation_" + str(row["version"]): prompt_bundle.prompts["voice_companion"].sha256}
+        saved_turn = {**turn(payload.text, payload.source, answer), "step": step}
+        if focus:
+            saved_turn["focus"] = focus
+        if step == "frequency" and previous == "severity" and not used_provider:
+            saved_turn["frequency_for"] = row["turns"][-1]["id"]
         return await update(repo, row, {
-            "turns": [*row["turns"], turn(payload.text, payload.source, answer)],
+            "turns": [*row["turns"], saved_turn],
             "prompt_versions": {**row["prompt_versions"], **versions},
         })
 
@@ -118,14 +154,24 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
             raise APIError(404, "turn_not_found", "That reply is no longer available.")
         config = bundle(request).settings
         limiter.take(repo.actor, "tts", config.conversation.tts_requests_per_minute)
+        async def validate():
+            await require_consent(repo, "voice_processing")
+
+        streamed = await cartesia_response(request.headers.get("accept", ""), settings, config, selected["reply"], validate)
+        if streamed is not None:
+            return streamed
+        model = settings.tts_model or config.tts_model
+        text = speech_delivery(selected["reply"], selected["kind"], model, selected.get("step"))
         async with using_ai(request) as ai:
-            audio = await ai.speak(selected["reply"], config.conversation, settings.tts_model or config.tts_model,
-                                   config.voice)
+            started = perf_counter()
+            audio = await ai.speak(text, config.conversation, model, config.voice)
         await require_consent(repo, "voice_processing")
-        return Response(audio, media_type="audio/wav")
+        response = Response(audio, media_type="audio/wav")
+        set_timing(response.headers, tts=elapsed_ms(started))
+        return response
 
     @app.post("/api/v1/conversations/{checkin}/finish")
-    async def finish(checkin: UUID, request: Request, repo: user):
+    async def finish(checkin: UUID, request: Request, response: Response, repo: user):
         row = await get(repo, checkin)
         if row["state"] == "review":
             return row
@@ -137,11 +183,12 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
                     if item["text"] and item["kind"] == "ordinary"]
         observations = []
         if material:
-            limiter.take(repo.actor, "llm", config.conversation.turns_per_minute)
+            limiter.take(repo.actor, "extraction", config.conversation.turns_per_minute)
             async with using_ai(request) as ai:
                 # Batch older turns too, holding each extraction call to the configured context budget.
                 batch, size = [], 0
                 extracted = []
+                started = perf_counter()
                 for item in material:
                     item_size = len(item["text"].encode()) + 100
                     if batch and size + item_size > config.conversation.max_input_tokens - 1000:
@@ -156,14 +203,19 @@ def mount_conversations(app, settings, user, bundle, provider, limiter):
                     system_prompt(prompt_bundle, ("base_system", "symptom_extraction")),
                     {"patient_turns": batch}, Extraction, retries=1)
                 extracted.extend(output.observations)
+                set_timing(response.headers, extraction=elapsed_ms(started))
             seen = set()
-            for item in grounded(extracted, row["turns"]):
+            selected = []
+            supported = grounded(extracted, row["turns"], daily=True)
+            for item in supplement_symptoms(row["turns"], supported):
                 key = (item.category, item.label.casefold(), item.presence, item.timing)
                 if key not in seen:
-                    observations.append(item.model_dump())
+                    selected.append(item)
                     seen.add(key)
-                if len(observations) == 24:
+                if len(selected) == 24:
                     break
+            scored = answered_severity(row["turns"], selected)
+            observations = [item.model_dump() for item in answered_frequency(row["turns"], scored)]
         await require_consent(repo, "conversational_ai")
         return await update(repo, row, {
             "state": "review", "observations": observations,

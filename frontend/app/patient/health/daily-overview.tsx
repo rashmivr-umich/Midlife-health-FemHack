@@ -27,7 +27,7 @@ function DayCard({ title, day }: { title: string; day: Daily }) {
     </div>
     {hasEntries ? <>
       <dl className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        {day.mood !== null && <div><dt className="text-muted">Mood</dt><dd className="font-semibold">{day.mood}/10</dd></div>}
+        {day.mood !== null && <div><dt className="text-muted">Latest mood</dt><dd className="font-semibold">{day.mood}/10</dd></div>}
         {day.sleep_hours !== null && <div><dt className="text-muted">Sleep logged</dt><dd className="font-semibold">{day.sleep_hours} h</dd></div>}
         {day.energy !== null && <div><dt className="text-muted">Energy</dt><dd className="font-semibold">{day.energy}/10</dd></div>}
       </dl>
@@ -65,7 +65,9 @@ function WeekChart({ points, metric }: { points: Weekly[]; metric: "mood" | "sle
 }
 
 export function DailyOverview({ snapshot, onSaved }: { snapshot: Snapshot; onSaved: () => void }) {
-  const [selected, setSelected] = useState<number | null>(null);
+  const [optimistic, setOptimistic] = useState<{ date: string; previous: Daily; score: number } | null>(null);
+  const selected = optimistic?.date === snapshot.today.date && optimistic.previous === snapshot.today
+    ? optimistic.score : snapshot.today.mood;
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -80,7 +82,7 @@ export function DailyOverview({ snapshot, onSaved }: { snapshot: Snapshot; onSav
         id: crypto.randomUUID(), kind: "mood", observed_on: snapshot.today.date, label: `Mood: ${choice.name}`,
         details: { mood: choice.score },
       }) });
-      setSelected(choice.score);
+      setOptimistic({ date: snapshot.today.date, previous: snapshot.today, score: choice.score });
       setNotice(`Logged: ${choice.name}.`);
       onSaved();
     } catch (failure) {

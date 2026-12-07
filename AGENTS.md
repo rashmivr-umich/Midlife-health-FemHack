@@ -1,6 +1,6 @@
 # HerCircle workspace instructions
 
-Phase 3 is authorized. Review [development status](docs/DEVELOPMENT_STATUS.md) and stop after Phase 3 until the owner authorizes further work. Scope each change to the approved phase and its acceptance criteria.
+Phase 6 HerCircle at Work implementation is authorized. Review [development status](docs/DEVELOPMENT_STATUS.md) and stop after Phase 6. Scope each change to the approved phase and its acceptance criteria.
 
 ## Working baseline
 

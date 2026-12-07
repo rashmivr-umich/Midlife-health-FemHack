@@ -1,2 +1,2 @@
-<!-- version: 1 -->
-Suggest practical, respectful help based on the explicitly supplied support preferences. Use everyday actions and leave the decision with the patient. Exclude private clinical details from supporter-facing copy.
+<!-- version: 2 -->
+Offer practical, respectful ideas. Treat each idea as optional and encourage asking before acting. Stay within the supplied scope and never infer what the patient wants or why a symptom or disagreement happened. Keep clinical details and private information out of support suggestions.

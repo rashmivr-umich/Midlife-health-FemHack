@@ -12,7 +12,7 @@ type ImportResult = { inserted: number; duplicates: number; conflicts: number };
 const selectStyle = "min-h-11 rounded-xl border border-line bg-panel px-3";
 
 export function ModuleDetail({ module }: { module: ModuleName }) {
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [result, setResult] = useState<{ path: string; panel?: Panel; error?: string } | null>(null);
   const [days, setDays] = useState(365);
   const [kind, setKind] = useState<Kind>(modules[module].kinds[0]);
   const [editing, setEditing] = useState<Entry | null>(null);
@@ -27,10 +27,15 @@ export function ModuleDetail({ module }: { module: ModuleName }) {
 
   const path = `/modules/${module}?days=${days}`;
 
+  const current = result?.path === path ? result : null;
+  const panel = current?.panel;
+
   useEffect(() => {
     const controller = new AbortController();
-    dashboardAPI<Panel>(path, { signal: controller.signal }).then(setPanel).catch((failure) => {
-      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load the module.");
+    dashboardAPI<Panel>(path, { signal: controller.signal }).then((panel) => {
+      if (!controller.signal.aborted) setResult({ path, panel });
+    }).catch((failure) => {
+      if (!controller.signal.aborted) setResult({ path, error: failure instanceof Error ? failure.message : "Could not load the module." });
     });
     return () => controller.abort();
   }, [path]);
@@ -44,8 +49,12 @@ export function ModuleDetail({ module }: { module: ModuleName }) {
   }
 
   async function refresh() {
-    setPanel(await dashboardAPI<Panel>(path));
     window.dispatchEvent(new Event("hercircle:health-changed"));
+    try {
+      setResult({ path, panel: await dashboardAPI<Panel>(path) });
+    } catch {
+      setError("Your change was saved, but history could not refresh. Reload to see the latest entries.");
+    }
   }
 
   async function action(task: () => Promise<void>) {
@@ -113,14 +122,17 @@ export function ModuleDetail({ module }: { module: ModuleName }) {
     {error && <p role="alert" className="rounded-xl border border-line bg-panel p-3 text-error">{error}</p>}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <label className="flex items-center gap-3 text-sm font-semibold">History window
-        <select className={selectStyle} value={days} onChange={(event) => setDays(Number(event.target.value))}>
+        <select className={selectStyle} value={days} disabled={pending} onChange={(event) => {
+          setResult(null); setDays(Number(event.target.value));
+        }}>
           <option value={30}>30 days</option><option value={90}>90 days</option><option value={365}>1 year</option><option value={730}>2 years</option>
         </select>
       </label>
       <a className="inline-flex min-h-12 items-center font-semibold text-primary underline" href="#log-observation"
         onClick={() => { if (!editing && !formDay) setFormDay(patientDay()); }}>Log an observation</a>
     </div>
-    {!panel && !error && <p role="status">Loading health history…</p>}
+    {!current && <p role="status">Loading health history…</p>}
+    {current?.error && <p role="alert" className="text-error">{current.error}</p>}
     {panel?.truncated && <p className="text-sm text-muted">The history limit was reached. Choose a shorter window to see a complete period.</p>}
     {panel && module === "cycle-hormones" && <PeriodCalendar entries={panel.entries} intervals={panel.cycle_intervals} />}
     {panel && <HistoricalTrends entries={panel.entries} overlay={panel.symptom_overlay} module={module} />}
@@ -159,7 +171,7 @@ export function ModuleDetail({ module }: { module: ModuleName }) {
         </label>
         <label className="flex min-h-12 items-center gap-2 text-sm sm:col-span-2">
           <input type="checkbox" name="private" className="size-5 min-h-0" defaultChecked={editing?.private} />
-          Exclude this entry from insights and visit notes
+          Keep this entry private, including from the support circle
         </label>
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <Button type="submit" disabled={pending}>{editing ? "Save changes" : "Save observation"}</Button>

@@ -1,4 +1,6 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -113,6 +115,9 @@ def test_dashboard_routes_require_patient_and_project_confirmed_checkins():
         actor = PATIENT
         role = "patient"
 
+        async def profile(self):
+            return SimpleNamespace(timezone="America/Chicago")
+
         async def require_role(self, role):
             if role != self.role:
                 raise APIError(403, "forbidden", "Forbidden")
@@ -132,6 +137,7 @@ def test_dashboard_routes_require_patient_and_project_confirmed_checkins():
         response = client.get("/api/v1/dashboard/modules/sleep-energy")
         assert response.status_code == 200
         assert response.json()["entries"][0]["source"] == "voice"
+        assert "+00:00" in calls[1][1]["and"]
         assert all(params["patient_id"] == f"eq.{PATIENT}" for _, params, _, _ in calls)
         response = client.post("/api/v1/dashboard/entries", json={
             "id": ENTRY, "kind": "symptom", "label": "Urinary urgency", "observed_on": "2026-12-06",
@@ -182,3 +188,73 @@ def test_daily_snapshot_distinguishes_latest_mood_weekly_average_and_missing_day
     assert result["week"][-1]["mood"] == 5
     assert result["week"][-3]["mood"] == 0
     assert result["week"][-4]["mood"] is None
+
+
+def test_recent_checkins_use_save_timestamp_and_keep_private_labels_off_home():
+    from backend.health_dashboard import recent_checkins
+
+    checkins = recent_checkins([
+        {"id": "one:0", "source": "voice", "created_at": "2026-12-06T19:30:00Z", "observed_on": None,
+         "label": "Hot flashes", "kind": "symptom", "private": False, "details": {"severity": 7}},
+        {"id": "one:1", "source": "voice", "created_at": "2026-12-06T19:30:00Z", "observed_on": None,
+         "label": "Private note", "kind": "symptom", "private": True, "details": {}},
+        {"id": "two", "source": "manual", "created_at": "2026-12-06T20:30:00Z",
+         "label": "Mood", "kind": "mood", "private": False, "details": {}},
+    ])
+    assert checkins == [{"id": "one", "confirmed_at": "2026-12-06T19:30:00Z", "private_count": 1,
+                         "observations": [{"label": "Hot flashes", "kind": "symptom",
+                                           "severity": 7, "presence": None}]}]
+
+
+@pytest.mark.asyncio
+async def test_history_filters_observed_dates_without_dropping_recent_receipt():
+    from backend.health_dashboard import HealthRepository
+
+    class Repo:
+        actor = PATIENT
+
+        async def rows(self, table, *, params):
+            if table.endswith("confirmed_checkins"):
+                assert "confirmed_at.lt.2026-12-07T06:00:00+00:00" in params["and"]
+                return [{"id": "recent", "confirmed_at": "2026-12-06T12:30:00Z", "observations": [
+                    {"category": "cycle", "label": "Period", "presence": "present",
+                     "evidence": "My period started on 2026-09-01."},
+                ]}]
+            return []
+
+    rows, _, receipts = await HealthRepository(Repo()).overview(TODAY - timedelta(days=29), TODAY,
+                                                                  ZoneInfo("America/Chicago"))
+    assert rows == []
+    assert receipts[0]["id"] == "recent"
+
+
+def test_dashboard_and_module_use_same_patient_local_day(monkeypatch):
+    from backend import health_dashboard
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 7, 3, tzinfo=timezone.utc).astimezone(tz)
+
+    class Repo:
+        actor = PATIENT
+
+        async def require_role(self, role):
+            assert role == "patient"
+
+        async def profile(self):
+            return SimpleNamespace(timezone="America/Chicago")
+
+        async def rows(self, table, *, params):
+            if table.endswith("confirmed_checkins"):
+                assert "lt.2026-12-07T06:00:00+00:00" in params["and"]
+            else:
+                assert "lte.2026-12-06" in params["and"]
+            return []
+
+    monkeypatch.setattr(health_dashboard, "datetime", Clock)
+    app = create_app(Settings(_env_file=None, supabase_url="https://example.com", supabase_publishable_key="test"))
+    app.dependency_overrides[user_repository] = Repo
+    with TestClient(app) as client:
+        assert client.get("/api/v1/dashboard").json()["window_end"] == "2026-12-06"
+        assert client.get("/api/v1/dashboard/modules/sleep-energy?days=30").status_code == 200

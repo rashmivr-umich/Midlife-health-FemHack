@@ -34,6 +34,7 @@ export const forms: Record<Kind, { name: string; fields: Field[] }> = {
     score("quality", "Sleep quality"), { key: "interruptions", label: "Interruptions", type: "number", min: 0, max: 100 },
     flag("insomnia", "Insomnia"), flag("night_sweats", "Night sweats"), score("fatigue", "Fatigue"), score("energy", "Energy"), text("impact", "Impact")] },
   symptom: { name: "Physical symptom", fields: [choice("domain", "Health area", ["general", "sexual", "urinary"]),
+    flag("eligible_sexual_summary", "Allow a general sexual wellbeing summary to be selected in My Support Circle"),
     score("severity", "Severity"), text("frequency", "Frequency"), text("duration", "Duration"), text("impact", "Impact")] },
   treatment: { name: "Medication, HRT or other treatment", fields: [...dates, text("dosage", "Reported dosage"), text("route", "Route"),
     text("frequency", "Frequency"), text("side_effects", "Reported side effects"), text("experience", "Your experience")] },

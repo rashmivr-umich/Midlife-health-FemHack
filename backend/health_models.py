@@ -59,6 +59,7 @@ class Sleep(Details):
 
 class SymptomDetails(Details):
     domain: Literal["general", "sexual", "urinary"] | None = None
+    eligible_sexual_summary: bool | None = None
     severity: int | None = Field(default=None, ge=0, le=10)
     frequency: str | None = Field(default=None, max_length=120)
     duration: str | None = Field(default=None, max_length=120)
@@ -120,8 +121,12 @@ class EntryInput(EntryFields):
     def details_by_kind(self):
         validated = DETAILS[self.kind].model_validate(self.details)
         self.details = validated.model_dump(mode="json", exclude_none=True)
-        if self.kind == "symptom" and self.details.get("domain") in {"sexual", "urinary"}:
-            self.private = True
+        if self.kind == "symptom":
+            domain = self.details.get("domain")
+            if domain != "sexual":
+                self.details.pop("eligible_sexual_summary", None)
+            if domain == "urinary" or (domain == "sexual" and not self.details.get("eligible_sexual_summary")):
+                self.private = True
         return self
 
 
