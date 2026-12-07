@@ -58,7 +58,7 @@ export default function App() {
         onSaved={(id) => window.location.replace(`#/checkin/${encodeURIComponent(id)}`)}
       />
     );
-  else if (first === 'prep') detail = <PrepNotes onBack={back} />;
+  else if (first === 'prep') detail = <PrepNotes onBack={back} onEditTopics={() => go('trends')} />;
   else if (first === 'profile' && second === 'circle' && third && fourth === 'preview')
     detail = <SupportPreview id={third} onBack={back} />;
   else if (first === 'profile' && second === 'circle' && third)

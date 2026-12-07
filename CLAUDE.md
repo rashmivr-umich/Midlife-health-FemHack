@@ -299,6 +299,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 | Dec 7 | Conversation flow: the backend's code decides the step (5 questions max, "Anything else?", warm closing, one break offer when she's tired), the model only writes follow-ups; Sol's closing turn has `ends: true` and the front-end then closes the mic and shows the review | Predictable length for the demo; tiredness is recorded, not an exit |
 | Dec 7 | Live check-in auto-scrolls to each new line; if she has scrolled up, a "New message ↓" pill instead; instant (not smooth) under reduced motion | She can reread without being yanked down |
 | Dec 7 | Check-ins auto-save when the conversation ends, as a call would; undo and delete available ("Saved to your check-ins" with View and Undo for ~8 seconds; "Delete check-in" with a confirm step in Check-in detail; deleted mock check-ins are hidden on the device, key `sol.checkins.deleted.v1`) | No extra step at the end; she stays in control |
+| Dec 7 | Doctor summary: printable one-page, clinical tone, built from selected topics; content follows the clinician's structure; sections marked [needs clinician check] to confirm with Payal (`frontend/src/config/doctorSummary.ts`) | One page her doctor can scan; never a diagnosis |
 
 ## 12. Open questions
 
@@ -340,8 +341,8 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 
 ## 13. Status
 
-**Now (Dec 7, ~5am):** `live-voice` (front-end) and `sol-conversation-flow` (backend, from Snehal's `mvp_1`) pushed, nothing merged. Live check-in: Sol is "Sol", asks up to 5 questions, offers a break when she's tired, ends on its own and shows the review; auto-scroll with "New message ↓". Replay backup + hidden switch done. The backend runs from `../sol-conversation-flow`.
-**Next:** 1) Rashmi tests hands-free with the real mic in Chrome 2) Snehal reviews/merges `sol-conversation-flow` (list in Open questions) 3) Merge `live-voice` → `main` (her OK), turn Sol's voice on, rehearse live + replay
+**Now (Dec 7, ~6am):** Phase 3 doctor summary done on `live-voice` ("Prep my notes" → `#/prep`): document card on screen, one US Letter page in print (sample in `docs/previews/`). Live check-in: Sol's 5-question flow, auto-ends and auto-saves (undo, delete). `live-voice` and `sol-conversation-flow` pushed, nothing merged.
+**Next:** 1) Payal checks `config/doctorSummary.ts` (clinical terms, groups, "Worth discussing") 2) Rashmi tests hands-free with the real mic in Chrome 3) Snehal reviews `sol-conversation-flow`; then merge `live-voice` → `main` (her OK), turn Sol's voice on, rehearse
 
 - **Dec 6, ~3pm:** Phase 1 front-end plan approved (Home → Trends → Check-in detail, mock data only).
 - **Dec 6, ~4:30pm:** Front-end app set up in `frontend/`. Maya mock data (10 weekly check-ins) + data check script. Home built: greeting, check-in card, one insight, placeholder appointment-notes screen. Not pushed yet.
@@ -361,6 +362,7 @@ The MVP exists to win on **MVP Execution** while supporting the other four categ
 - **Dec 7, ~4am:** Branch `sol-conversation-flow` made from Snehal's `mvp_1`, checked out at `../sol-conversation-flow` (own Python env, shares our `.env` by link), pushed (no changes yet). The backend now runs from there; the old `../hercircle-backend` copy is unused.
 - **Dec 7, ~5am:** Backend `sol-conversation-flow` (4 commits): Sol's name, 5-question structure with "Anything else?" and a warm closing, one break offer when she's tired, clear stop phrases, `ends` flag. Front-end: the live check-in ends on its own when Sol closes (mic off, review shown), and auto-scrolls with a "New message ↓" pill. Tested 3 typed live conversations (question limit; tired → keep going; tired → wrap up): all correct, "HerCircle" never said. Browser: ending → review, pill → jump to latest.
 - **Dec 7, ~5:30am:** Check-ins auto-save when the conversation ends (Sol's goodbye or Finish): "Saved to your check-ins" with View and Undo (8 seconds); ratings tapped afterwards update it. "Delete check-in" (with confirm) at the bottom of Check-in detail. Backend closing: "Thanks, Maya. I've saved this. Rest well." Tested with replay: auto-save, View, Delete, Undo.
+- **Dec 7, ~6am:** Phase 3 doctor summary: "Prep my notes" opens Sol's intro, the summary as a document card, "Print or save as PDF" and "Edit topics". Sections: header (age, range, period status, birth control, surgery, history), period pattern (no stage; "stage to be assessed by clinician"), 3 exact quotes, symptoms in her notes grouped (plain + clinical term, latest rating, how often, trend, specifics), other factors (context only), medications with when symptoms were first mentioned, "Worth discussing" (config, [needs clinician check]), goals, footer. Missing data shows "Not discussed". Print: US Letter, black on white, fits one page (checked with Chrome's PDF output).
 - **Dec 5:** Registered late. Got Slack access from Melissa. Emailed Team 5 (Health Data, Records & Clinical Research) about joining, organizers cc'd. Read the McKinsey report (summary in `docs/mckinsey-reference.md`).
 
 ---
@@ -412,6 +414,7 @@ CLAUDE.md is the team's shared memory. Teammates read it on GitHub, and you re-r
 
 ### General instructions
 
+- **Running low on usage:** before credits run out (don't wait for the cutoff), save your place: commit whatever works on the current branch and update Section 13 "Now / Next" with exactly what's done, what's half-done, and the next step. When Rashmi says "continue", read CLAUDE.md and pick up from there.
 - **Updates:** keep them brief. Say plainly where you're unsure and what you need Rashmi to decide, in a line or two.
 - Rashmi is the **designer** on the team. Default to helping with UX flows, UI, front-end prototypes, demo content, and pitch materials unless she says otherwise.
 - **Build from Section 4 (Detailed build instructions).** If it's still TBD, ask before writing code.

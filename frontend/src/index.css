@@ -54,3 +54,191 @@ body {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---- Doctor summary (Prep my notes): a document card on screen, one US Letter page in print ---- */
+.doc {
+  background: #fff;
+  color: rgb(17, 17, 17);
+  border-radius: 16px;
+  padding: 20px 18px;
+  font-family: 'DM Sans Variable', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.06);
+}
+.doc p,
+.doc ul,
+.doc dl,
+.doc h2,
+.doc h3,
+.doc h4 {
+  margin: 0;
+}
+.doc section {
+  border-top: 1px solid rgba(17, 17, 17, 0.12);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+.doc-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+.doc-sub {
+  color: rgb(90, 90, 90);
+  margin-bottom: 8px !important;
+}
+.doc h3 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.doc h4 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 6px 0 2px;
+}
+.doc-grid {
+  display: grid;
+  gap: 3px;
+}
+.doc-row {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 8px;
+}
+.doc-row dt {
+  color: rgb(90, 90, 90);
+}
+.doc-row dd {
+  margin: 0;
+}
+.doc-missing {
+  color: rgb(110, 110, 110);
+  font-style: italic;
+}
+.doc-note {
+  font-style: italic;
+  margin-top: 4px !important;
+}
+.doc-quotes,
+.doc-list {
+  padding-left: 1.1em;
+  display: grid;
+  gap: 3px;
+}
+.doc-quote {
+  font-family: 'Newsreader Variable', Georgia, serif;
+  font-size: 1.08em;
+}
+.doc-date,
+.doc-clinical {
+  color: rgb(90, 90, 90);
+}
+.doc-topic {
+  margin-bottom: 5px;
+}
+.doc-topic-name {
+  font-weight: 600;
+}
+.doc-clinical {
+  font-weight: 400;
+}
+.doc-topic-facts {
+  color: rgb(60, 60, 60);
+}
+.doc-foot {
+  border-top: 1px solid rgba(17, 17, 17, 0.12);
+  margin-top: 10px;
+  padding-top: 8px;
+  font-size: 11px;
+  color: rgb(90, 90, 90);
+}
+
+@media print {
+  @page {
+    size: letter;
+    margin: 0.45in 0.55in;
+  }
+  html,
+  body,
+  #root {
+    background: #fff !important;
+    max-width: none !important;
+    min-height: 0 !important;
+  }
+  .no-print,
+  nav {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  /* Full-screen min-heights would push an empty second page */
+  #root,
+  #root * {
+    min-height: 0 !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .doc,
+  .doc * {
+    color: #000 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .doc {
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    font-size: 10pt;
+    line-height: 1.3;
+  }
+  .doc-title {
+    font-size: 15pt;
+  }
+  .doc h3 {
+    font-size: 8.5pt;
+    margin-bottom: 3pt;
+  }
+  .doc h4 {
+    font-size: 10pt;
+  }
+  .doc section {
+    padding-top: 6pt;
+    margin-top: 6pt;
+    break-inside: avoid;
+  }
+  .doc-foot {
+    font-size: 8.5pt;
+  }
+  /* Fit one Letter page: details side by side, lists in flowing columns */
+  .doc {
+    font-size: 9.5pt;
+    line-height: 1.25;
+  }
+  .doc-grid {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18pt;
+    row-gap: 1pt;
+  }
+  .doc-row {
+    grid-template-columns: 10.5em 1fr;
+  }
+  .doc-quotes,
+  .doc-list {
+    gap: 1pt;
+  }
+  .doc-topic {
+    margin-bottom: 3pt;
+  }
+  .doc h4 {
+    margin: 3pt 0 1pt;
+  }
+}
